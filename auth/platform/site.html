@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>身份云 · 把企业的"组织"建对，上层自然好用</title>
+<style>
+  :root{
+    --primary:#2f6bff;
+    --primary-dark:#1f4fd6;
+    --ink:#0d1130;
+    --ink-2:#3a4066;
+    --gray:#6b7091;
+    --line:#e8eaf2;
+    --bg:#f5f7fb;
+    --warm:#ff7a45;
+    --white:#fff;
+    --radius:16px;
+    --shadow:0 14px 44px rgba(20,24,60,.09);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--white);line-height:1.68;-webkit-font-smoothing:antialiased;
+  }
+  a{text-decoration:none;color:inherit;}
+  ul{list-style:none;}
+  .container{max-width:1140px;margin:0 auto;padding:0 24px;}
+
+  /* 导航 */
+  header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.88);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line);}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:66px;}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;}
+  .logo .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--primary),#5b8bff);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;}
+  .nav-links{display:flex;gap:28px;}
+  .nav-links a{font-size:14.5px;color:var(--ink-2);font-weight:500;transition:color .2s;}
+  .nav-links a:hover{color:var(--primary);}
+  .nav-btns{display:flex;gap:10px;align-items:center;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .25s;font-family:inherit;white-space:nowrap;}
+  .btn-ghost{background:transparent;color:var(--ink-2);}
+  .btn-ghost:hover{color:var(--primary);}
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px);box-shadow:0 6px 16px rgba(47,107,255,.35);}
+  .menu-toggle{display:none;font-size:24px;background:none;border:none;cursor:pointer;color:var(--ink);}
+
+  /* Hero */
+  .hero{position:relative;overflow:hidden;padding:82px 0 88px;background:var(--bg);}
+  .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(620px 320px at 50% -12%,rgba(47,107,255,.14),transparent 70%);}
+  .hero .container{position:relative;z-index:1;text-align:center;}
+  .badge{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(47,107,255,.08);color:var(--primary);border:1px solid rgba(47,107,255,.18);margin-bottom:22px;}
+  .hero h1{font-size:50px;line-height:1.14;font-weight:800;letter-spacing:-1px;margin-bottom:20px;}
+  .hero h1 .hl{background:linear-gradient(120deg,var(--primary),#5b8bff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .hero p.sub{font-size:18px;color:var(--gray);max-width:660px;margin:0 auto 30px;}
+  .hero p.sub b{color:var(--ink-2);font-weight:600;}
+  .hero-actions{display:flex;gap:14px;justify-content:center;margin-bottom:14px;}
+  .btn-lg{padding:13px 26px;font-size:15px;border-radius:11px;}
+  .hero-note{font-size:13px;color:var(--gray);}
+
+  /* 痛点共鸣区 */
+  .pain{padding:70px 0;background:var(--white);}
+  .pain-head{text-align:center;max-width:640px;margin:0 auto 44px;}
+  .pain-head h2{font-size:32px;font-weight:800;letter-spacing:-.5px;margin-bottom:12px;}
+  .pain-head p{color:var(--gray);font-size:16px;}
+  .pain-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;max-width:900px;margin:0 auto;}
+  .pain-item{display:flex;gap:14px;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--bg);}
+  .pain-item .q{font-size:24px;flex-shrink:0;}
+  .pain-item p{font-size:15px;color:var(--ink-2);font-weight:500;}
+  .pain-item p span{color:var(--warm);font-weight:700;}
+
+  /* 视觉：对齐前后对比 */
+  .compare{padding:0 0 80px;background:var(--white);}
+  .cmp-wrap{max-width:960px;margin:0 auto;border-radius:18px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;}
+  .cmp-col{padding:30px 28px;}
+  .cmp-col.bad{background:#fbf3f0;}
+  .cmp-col.good{background:linear-gradient(160deg,#0d1130,#1b2352);color:#cfd3f0;}
+  .cmp-col h4{font-size:13px;letter-spacing:1px;text-transform:uppercase;font-weight:700;margin-bottom:18px;}
+  .cmp-col.bad h4{color:var(--warm);}
+  .cmp-col.good h4{color:#5b8bff;}
+  .tree{font-size:13px;}
+  .node{padding:8px 12px;border-radius:8px;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+  .cmp-col.bad .node{background:rgba(255,122,69,.08);color:#a4432a;}
+  .cmp-col.good .node{background:rgba(255,255,255,.06);color:#cfd3f0;}
+  .node.indent{margin-left:20px;}
+  .node.indent2{margin-left:40px;}
+  .node .tag{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:5px;font-weight:700;}
+  .cmp-col.bad .node .tag{background:rgba(255,122,69,.15);color:var(--warm);}
+  .cmp-col.good .node .tag{background:rgba(91,139,255,.2);color:#7fa4ff;}
+  .cmp-note{text-align:center;font-size:13px;color:var(--gray);margin-top:16px;}
+
+  /* 通用 section */
+  section{padding:86px 0;}
+  .sec-head{text-align:center;max-width:640px;margin:0 auto 50px;}
+  .sec-tag{font-size:13px;font-weight:700;color:var(--primary);letter-spacing:1px;text-transform:uppercase;}
+  .sec-head h2{font-size:35px;font-weight:800;letter-spacing:-.6px;margin:10px 0 14px;}
+  .sec-head p{color:var(--gray);font-size:16px;}
+
+  /* 我们能做到（用户可感知价值） */
+  .value-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+  .value{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:26px;transition:all .3s;}
+  .value:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:rgba(47,107,255,.3);}
+  .value .ico{width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px;background:linear-gradient(135deg,rgba(47,107,255,.12),rgba(91,139,255,.1));}
+  .value h3{font-size:18px;font-weight:700;margin-bottom:9px;}
+  .value p{font-size:14px;color:var(--gray);}
+
+  /* 差异对比（企微/飞书 vs 我们） */
+  .diff{background:var(--bg);}
+  .diff-table{max-width:860px;margin:0 auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--white);}
+  .diff-row{display:grid;grid-template-columns:1.1fr 1fr 1fr;border-bottom:1px solid var(--line);}
+  .diff-row:last-child{border-bottom:none;}
+  .diff-row.head{background:#f0f3fa;font-weight:700;font-size:14px;}
+  .diff-cell{padding:15px 18px;font-size:14px;color:var(--ink-2);border-right:1px solid var(--line);display:flex;align-items:center;}
+  .diff-cell:last-child{border-right:none;}
+  .diff-row.head .diff-cell{color:var(--ink);}
+  .diff-cell.dim{color:var(--gray);}
+  .diff-cell.win{color:var(--primary);font-weight:600;background:rgba(47,107,255,.03);}
+  .diff-cell .no{color:var(--warm);font-weight:700;margin-right:6px;}
+  .diff-cell .yes{color:var(--primary);font-weight:700;margin-right:6px;}
+
+  /* 为什么只有我们（建模藏在背书层） */
+  .why{background:linear-gradient(120deg,#0d1130,#1b2352);color:#cfd3f0;}
+  .why .sec-tag{color:#5b8bff;}
+  .why .sec-head h2{color:#fff;}
+  .why .sec-head p{color:#9ea3cf;}
+  .why-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:center;max-width:980px;margin:0 auto;}
+  .why-txt h3{font-size:24px;color:#fff;font-weight:800;margin-bottom:14px;letter-spacing:-.3px;}
+  .why-txt>p{color:#9ea3cf;font-size:15.5px;margin-bottom:20px;}
+  .why-list li{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:14.5px;color:#cfd3f0;}
+  .why-list li .ck{width:20px;height:20px;border-radius:50%;background:rgba(91,139,255,.18);color:#7fa4ff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;margin-top:3px;}
+  .why-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:24px;}
+  .why-card h5{font-size:12px;color:#7fa4ff;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;font-weight:700;}
+  .layer{font-size:12.5px;padding:10px 12px;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);}
+  .layer b{color:#fff;font-size:13px;}
+  .layer.core{border-color:rgba(91,139,255,.4);background:rgba(91,139,255,.1);}
+
+  /* 数据 */
+  .stats{background:var(--primary);color:#fff;}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;text-align:center;}
+  .stat .num{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1;}
+  .stat .lb{font-size:14px;opacity:.88;margin-top:8px;}
+
+  /* CTA */
+  .cta{background:var(--bg);text-align:center;}
+  .cta-box{background:linear-gradient(135deg,#0d1130,#1b2352);color:#fff;border-radius:22px;padding:52px 30px;}
+  .cta-box h2{font-size:31px;font-weight:800;letter-spacing:-.5px;margin-bottom:12px;}
+  .cta-box p{color:#b9beE0;font-size:16px;margin-bottom:26px;}
+
+  /* 页脚 */
+  footer{background:#080b1c;color:#9a9fc4;padding:54px 0 24px;font-size:14px;}
+  .foot-grid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:32px;padding-bottom:38px;border-bottom:1px solid rgba(255,255,255,.08);}
+  .foot-brand .logo{color:#fff;margin-bottom:14px;}
+  .foot-brand p{font-size:13px;line-height:1.7;max-width:260px;}
+  .foot-col h5{color:#fff;font-size:14px;font-weight:700;margin-bottom:14px;}
+  .foot-col a{display:block;padding:6px 0;color:#9a9fc4;transition:color .2s;font-size:13.5px;}
+  .foot-col a:hover{color:#5b8bff;}
+  .foot-bottom{padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;color:#6b7099;}
+
+  @media (max-width:900px){
+    .value-grid{grid-template-columns:1fr 1fr;}
+    .stats-grid{grid-template-columns:1fr 1fr;gap:30px;}
+    .why-grid{grid-template-columns:1fr;gap:30px;}
+    .cmp-wrap{grid-template-columns:1fr;}
+    .foot-grid{grid-template-columns:1fr 1fr;}
+    .diff-row{grid-template-columns:1fr;}
+    .diff-cell{border-right:none;border-bottom:1px solid var(--line);}
+  }
+  @media (max-width:640px){
+    .nav-links{display:none;}
+    .menu-toggle{display:block;}
+    .hero h1{font-size:36px;}
+    .hero p.sub{font-size:16px;}
+    .pain-head h2,.sec-head h2{font-size:27px;}
+    .value-grid,.pain-grid,.stats-grid,.foot-grid{grid-template-columns:1fr;}
+    .hero-actions{flex-direction:column;align-items:center;}
+    section{padding:62px 0;}
+    .diff-cell.win{background:rgba(47,107,255,.06);}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <div class="logo"><span class="mark">◎</span> 身份云</div>
+    <nav class="nav-links">
+      <a href="#pain">痛点</a>
+      <a href="#value">能解决什么</a>
+      <a href="#diff">和企微飞书的不同</a>
+      <a href="#why">为什么是我们</a>
+    </nav>
+    <div class="nav-btns">
+      <button class="btn btn-ghost">登录</button>
+      <button class="btn btn-primary">预约演示</button>
+      <button class="menu-toggle">☰</button>
+    </div>
+  </div>
+</header>
+
+<!-- Hero：不谈技术，直接戳痛点 -->
+<section class="hero">
+  <div class="container">
+    <div class="badge">● 从底层重建企业"组织模型"</div>
+    <h1>不是你的组织太复杂，<br><span class="hl">是工具的底层建模不对</span></h1>
+    <p class="sub">飞书、企业微信把组织架构"将就"着建，上层再怎么堆功能都别扭。<b>我们从根上把企业该有的关系建对</b>——关系对了，权限、协作、流转，上层自然就好用了。</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary btn-lg">看看差在哪 →</button>
+      <button class="btn btn-ghost btn-lg" style="border:1px solid var(--line);">预约 1 对 1 演示</button>
+    </div>
+    <p class="hero-note">无需改动你现有的飞书 / 企微 · 可平滑对接</p>
+  </div>
+</section>
+
+<!-- 痛点共鸣：用户熟悉的具体难受场景 -->
+<section class="pain" id="pain">
+  <div class="container">
+    <div class="pain-head">
+      <h2>这些别扭，你一定遇到过</h2>
+      <p>它们看起来是"功能不好用"，根子其实都在底层建模。</p>
+    </div>
+    <div class="pain-grid">
+      <div class="pain-item"><span class="q">💬</span><p>"一个人身兼数岗，企微里<b><span>只能挂一个部门</span></b>，汇报关系全乱。"</p></div>
+      <div class="pain-item"><span class="q">💬</span><p>"项目组、虚拟团队<b><span>建不了</span></b>，只能在群里凑合，人和事对不上。"</p></div>
+      <div class="pain-item"><span class="q">💬</span><p>"权限跟着部门走，一调岗就<b><span>到处漏、到处补</span></b>，越管越乱。"</p></div>
+      <div class="pain-item"><span class="q">💬</span><p>"离职、转岗后历史数据和关系<b><span>接不上</span></b>，审计一查全是窟窿。"</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 视觉：对齐前后对比 -->
+<section class="compare">
+  <div class="container">
+    <div class="cmp-wrap">
+      <div class="cmp-col bad">
+        <h4>✕ 企微 / 飞书的建模</h4>
+        <div class="tree">
+          <div class="node">总部<span class="tag">部门</span></div>
+          <div class="node indent">华东分公司<span class="tag">部门</span></div>
+          <div class="node indent2">张三<span class="tag">只能挂一处</span></div>
+          <div class="node indent2">张三想兼项目组<span class="tag">做不到</span></div>
+          <div class="node indent">项目A<span class="tag">无处安放</span></div>
+        </div>
+      </div>
+      <div class="cmp-col good">
+        <h4>✓ 身份云的建模</h4>
+        <div class="tree">
+          <div class="node">张三<span class="tag">人</span></div>
+          <div class="node indent">行政汇报 · 华东分公司</div>
+          <div class="node indent">兼任 · 总部产品组</div>
+          <div class="node indent">项目角色 · 项目A负责人</div>
+          <div class="node indent">权限 · 按角色自动继承</div>
+        </div>
+      </div>
+    </div>
+    <p class="cmp-note">同一个"人"，在身份云里能同时挂靠多条真实关系——这正是企微/飞书建模的先天短板。</p>
+  </div>
+</section>
+
+<!-- 能解决什么：用户可感知价值，不谈技术 -->
+<section id="value">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-tag">能解决什么</div>
+      <h2>建模建对了，上层自然顺</h2>
+      <p>你不感知"建模"，只感知到这些事终于不别扭了。</p>
+    </div>
+    <div class="value-grid">
+      <div class="value">
+        <div class="ico">🧑‍💼</div>
+        <h3>一人多岗，真实还原</h3>
+        <p>兼岗、借调、矩阵汇报都能如实体现，不再逼着现实去迁就工具。</p>
+      </div>
+      <div class="value">
+        <div class="ico">🔑</div>
+        <h3>权限跟着人走</h3>
+        <p>调岗、离职，权限自动跟着关系变，不用再到处手动补、手动收。</p>
+      </div>
+      <div class="value">
+        <div class="ico">👥</div>
+        <h3>项目/虚拟团队一等公民</h3>
+        <p>项目组不再是"一个群"，而是和部门一样规范的组织形态。</p>
+      </div>
+      <div class="value">
+        <div class="ico">🕓</div>
+        <h3>历史关系不断线</h3>
+        <p>人走了，他做过的事、带过的团队、批过的流程依然完整可追溯。</p>
+      </div>
+      <div class="value">
+        <div class="ico">🔄</div>
+        <h3>不动你现有的飞书/企微</h3>
+        <p>作为底层身份底座接入，上层照常用，先把"关系"理顺。</p>
+      </div>
+      <div class="value">
+        <div class="ico">📈</div>
+        <h3>越用越省事</h3>
+        <p>组织越复杂越能体现价值——底层对了，新业务上线不用反复返工。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 差异对比表 -->
+<section id="diff" class="diff">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-tag">和企微 / 飞书的不同</div>
+      <h2>不是功能更多，是地基不同</h2>
+      <p>同样的需求，建模方式不同，结果天差地别。</p>
+    </div>
+    <div class="diff-table">
+      <div class="diff-row head">
+        <div class="diff-cell">场景</div>
+        <div class="diff-cell dim">企微 / 飞书</div>
+        <div class="diff-cell win">身份云</div>
+      </div>
+      <div class="diff-row">
+        <div class="diff-cell">一人多岗 / 兼岗</div>
+        <div class="diff-cell dim"><span class="no">✕</span>只能挂一个主部门</div>
+        <div class="diff-cell win"><span class="yes">✓</span>多条任职关系并存</div>
+      </div>
+      <div class="diff-row">
+        <div class="diff-cell">项目 / 虚拟团队</div>
+        <div class="diff-cell dim"><span class="no">✕</span>用群聊凑合</div>
+        <div class="diff-cell win"><span class="yes">✓</span>规范的组织形态</div>
+      </div>
+      <div class="diff-row">
+        <div class="diff-cell">权限与组织关系</div>
+        <div class="diff-cell dim"><span class="no">✕</span>绑死部门，调岗易漏</div>
+        <div class="diff-cell win"><span class="yes">✓</span>随关系自动继承</div>
+      </div>
+      <div class="diff-row">
+        <div class="diff-cell">矩阵 / 跨级汇报</div>
+        <div class="diff-cell dim"><span class="no">✕</span>表达不了</div>
+        <div class="diff-cell win"><span class="yes">✓</span>如实建模</div>
+      </div>
+      <div class="diff-row">
+        <div class="diff-cell">历史可追溯</div>
+        <div class="diff-cell dim"><span class="no">✕</span>离职即断线</div>
+        <div class="diff-cell win"><span class="yes">✓</span>关系完整留存</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 为什么是我们：建模能力作为背书，不主推 -->
+<section id="why" class="why">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-tag">为什么是我们</div>
+      <h2>这件事难，所以我们下足了功夫</h2>
+      <p>把企业的"组织"建对，不是加个功能，而是要重写底层模型。别人不愿碰的硬骨头，是我们的主战场。</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-txt">
+        <h3>我们把力气花在了看不见的地方</h3>
+        <p>用户不需要懂建模，只需要感受到"终于对了"。而这份"对"，来自我们在底层组织模型上的长期投入。</p>
+        <ul class="why-list">
+          <li><span class="ck">✓</span> 用一套统一模型表达现实中各种复杂组织关系</li>
+          <li><span class="ck">✓</span> 人和关系解耦，组织怎么变都不会乱</li>
+          <li><span class="ck">✓</span> 上层功能因此不再"将就"，越用越顺</li>
+        </ul>
+      </div>
+      <div class="why-card">
+        <h5>分层架构</h5>
+        <div class="layer">上层应用 · 协作 / 权限 / 流程 <b>自然好用</b></div>
+        <div class="layer core">组织模型层 · <b>身份云的核心投入</b></div>
+        <div class="layer">接入层 · 对接飞书 / 企微 / 现有系统</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 数据 -->
+<section class="stats">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat"><div class="num">100%</div><div class="lb">还原真实组织关系</div></div>
+      <div class="stat"><div class="num">0</div><div class="lb">调岗权限漏洞</div></div>
+      <div class="stat"><div class="num">1套</div><div class="lb">模型打通所有应用</div></div>
+      <div class="stat"><div class="num">5天</div><div class="lb">完成底座接入</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="container">
+    <div class="cta-box">
+      <h2>带上你最头疼的组织关系，来试试</h2>
+      <p>1 对 1 演示，用你真实的复杂场景，看身份云怎么把它建对。</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary btn-lg">预约演示</button>
+        <button class="btn btn-ghost btn-lg" style="border:1px solid rgba(255,255,255,.25);color:#fff;">先聊聊我的场景</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="logo"><span class="mark">◎</span> 身份云</div>
+        <p>从底层重建企业组织模型。关系建对了，上层自然好用。</p>
+      </div>
+      <div class="foot-col">
+        <h5>产品</h5>
+        <a href="#">组织建模</a><a href="#">身份管理</a><a href="#">权限治理</a><a href="#">飞书/企微对接</a>
+      </div>
+      <div class="foot-col">
+        <h5>场景</h5>
+        <a href="#">一人多岗</a><a href="#">矩阵式组织</a><a href="#">项目型企业</a><a href="#">集团多组织</a>
+      </div>
+      <div class="foot-col">
+        <h5>关于</h5>
+        <a href="#">关于我们</a><a href="#">为什么重构建模</a><a href="#">联系我们</a><a href="#">隐私政策</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 身份云 · 从底层重建企业组织模型</span>
+      <span>和平滑对接飞书 / 企业微信</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const toggle=document.querySelector('.menu-toggle');
+  const links=document.querySelector('.nav-links');
+  toggle.addEventListener('click',()=>{
+    const shown=links.style.display==='flex';
+    links.style.display=shown?'none':'flex';
+    if(!shown){links.style.cssText='display:flex;position:absolute;top:66px;left:0;right:0;flex-direction:column;background:#fff;padding:16px 24px;gap:14px;border-bottom:1px solid #e8eaf2;box-shadow:0 8px 20px rgba(0,0,0,.06);';}
+  });
+  const nums=document.querySelectorAll('.stat .num');
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{
+      if(e.isIntersecting){
+        const el=e.target,txt=el.textContent,m=txt.match(/([\d.]+)/);
+        if(m){const t=parseFloat(m[1]),dec=(m[1].split('.')[1]||'').length;let c=0,s=t/30;
+          const tm=setInterval(()=>{c+=s;if(c>=t){c=t;clearInterval(tm);}el.textContent=txt.replace(m[1],c.toFixed(dec));},35);}
+        io.unobserve(el);
+      }
+    });
+  },{threshold:.5});
+  nums.forEach(n=>io.observe(n));
+</script>
+</body>
+</html>
