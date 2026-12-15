@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户注册表单</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .form-card {
+    background: #fff;
+    width: 100%;
+    max-width: 460px;
+    border-radius: 16px;
+    padding: 36px 32px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .18);
+    animation: fadeUp .5s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .form-card h1 {
+    font-size: 24px;
+    color: #222;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #999;
+    font-size: 13px;
+    margin-bottom: 28px;
+  }
+
+  .field { margin-bottom: 20px; }
+
+  label {
+    display: block;
+    font-size: 14px;
+    color: #444;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+
+  .required::after {
+    content: " *";
+    color: #e74c3c;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="password"] {
+    width: 100%;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: #333;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 9px;
+    outline: none;
+    transition: all .25s;
+    background: #fafafa;
+    font-family: inherit;
+  }
+
+  input:focus {
+    border-color: #667eea;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, .15);
+  }
+
+  input.invalid {
+    border-color: #e74c3c;
+    background: #fff5f5;
+  }
+
+  /* 协议勾选 */
+  .agree-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 400;
+    color: #555;
+    margin-bottom: 0;
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #667eea;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* 错误提示 */
+  .error-msg {
+    display: none;
+    color: #e74c3c;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  .error-msg.show { display: block; }
+
+  /* 按钮 */
+  .btn-group {
+    display: flex;
+    gap: 12px;
+    margin-top: 30px;
+  }
+
+  button {
+    flex: 1;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all .25s;
+    font-family: inherit;
+  }
+
+  .btn-submit {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+  }
+
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, .4);
+  }
+
+  .btn-reset {
+    background: #f0f0f0;
+    color: #666;
+    flex: 0 0 105px;
+  }
+
+  .btn-reset:hover { background: #e4e4e4; }
+
+  /* 成功提示 */
+  .toast {
+    position: fixed;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    background: #27ae60;
+    color: #fff;
+    padding: 13px 26px;
+    border-radius: 10px;
+    font-size: 14px;
+    box-shadow: 0 8px 24px rgba(39, 174, 96, .35);
+    transition: transform .4s cubic-bezier(.34, 1.56, .64, 1);
+    z-index: 99;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 420px) {
+    .form-card { padding: 26px 20px; }
+    .btn-group { flex-direction: column-reverse; }
+    .btn-reset { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">提交成功！感谢您的填写 🎉</div>
+
+<form class="form-card" id="myForm" novalidate>
+  <h1>用户注册</h1>
+  <p class="subtitle">请填写以下信息完成注册</p>
+
+  <!-- 姓名 -->
+  <div class="field">
+    <label for="name" class="required">姓名</label>
+    <input type="text" id="name" name="name" placeholder="请输入真实姓名">
+    <span class="error-msg" id="err-name">请输入姓名（2-20个字符）</span>
+  </div>
+
+  <!-- 邮箱 -->
+  <div class="field">
+    <label for="email" class="required">邮箱</label>
+    <input type="email" id="email" name="email" placeholder="example@mail.com">
+    <span class="error-msg" id="err-email">请输入有效的邮箱地址</span>
+  </div>
+
+  <!-- 手机号 -->
+  <div class="field">
+    <label for="phone" class="required">手机号</label>
+    <input type="tel" id="phone" name="phone" placeholder="11位手机号码" maxlength="11">
+    <span class="error-msg" id="err-phone">请输入有效的11位手机号</span>
+  </div>
+
+  <!-- 密码 -->
+  <div class="field">
+    <label for="password" class="required">密码</label>
+    <input type="password" id="password" name="password" placeholder="至少6位字符">
+    <span class="error-msg" id="err-password">密码长度不能少于6位</span>
+  </div>
+
+  <!-- 协议 -->
+  <div class="field">
+    <label class="agree-row">
+      <input type="checkbox" id="agree" name="agree">
+      我已阅读并同意《用户服务协议》
+    </label>
+    <span class="error-msg" id="err-agree">请先同意用户服务协议</span>
+  </div>
+
+  <div class="btn-group">
+    <button type="reset" class="btn-reset">重置</button>
+    <button type="submit" class="btn-submit">提交注册</button>
+  </div>
+</form>
+
+<script>
+const form = document.getElementById('myForm');
+const toast = document.getElementById('toast');
+
+// 显示 / 隐藏错误
+function setError(id, show) {
+  const input = document.getElementById(id);
+  const msg = document.getElementById('err-' + id);
+  if (input) input.classList.toggle('invalid', show);
+  if (msg) msg.classList.toggle('show', show);
+}
+
+// 单项校验规则
+const validators = {
+  name() {
+    const v = document.getElementById('name').value.trim();
+    return v.length >= 2 && v.length <= 20;
+  },
+  email() {
+    const v = document.getElementById('email').value.trim();
+    return /^[\w.-]+@[\w-]+(\.[\w-]+)+$/.test(v);
+  },
+  phone() {
+    const v = document.getElementById('phone').value.trim();
+    return /^1[3-9]\d{9}$/.test(v);
+  },
+  password() {
+    return document.getElementById('password').value.length >= 6;
+  },
+  agree() {
+    return document.getElementById('agree').checked;
+  }
+};
+
+// 失焦即时校验
+['name', 'email', 'phone', 'password'].forEach(key => {
+  document.getElementById(key).addEventListener('blur', () => {
+    setError(key, !validators[key]());
+  });
+});
+
+document.getElementById('agree').addEventListener('change', e => {
+  if (e.target.checked) setError('agree', false);
+});
+
+// 提交
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+
+  let firstInvalid = null;
+  Object.keys(validators).forEach(key => {
+    const ok = validators[key]();
+    setError(key, !ok);
+    if (!ok && !firstInvalid) firstInvalid = key;
+  });
+
+  if (firstInvalid) {
+    const el = document.getElementById(firstInvalid);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  // 收集数据（实际项目可替换为 fetch 提交到后端）
+  const data = {
+    name: document.getElementById('name').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    phone: document.getElementById('phone').value.trim()
+  };
+
+  console.log('提交的数据：', data);
+
+  // 模拟提交成功
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2600);
+  form.reset();
+});
+
+// 重置时清除所有错误状态
+form.addEventListener('reset', () => {
+  ['name', 'email', 'phone', 'password', 'agree'].forEach(k => setError(k, false));
+});
+</script>
+</body>
+</html>
