@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>会议提案投票系统</title>
+<style>
+  :root{
+    --bg:#f4f6fb;
+    --ink:#161c2d;
+    --muted:#6b7794;
+    --line:#e3e8f2;
+    --accent:#4f46e5;
+    --yes:#15a34a;
+    --no:#e0384a;
+    --abs:#e08a1e;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 420px at 10% -10%, #e2e7ff 0%, transparent 60%),
+      radial-gradient(800px 400px at 100% 0%, #e6f0ff 0%, transparent 55%),
+      var(--bg);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    background:linear-gradient(120deg,#191a4b 0%,#3f3ac9 55%,#6355f0 100%);
+    color:#fff;
+    box-shadow:0 10px 30px -18px rgba(40,40,120,.8);
+  }
+  .topbar-inner{
+    max-width:1060px;margin:0 auto;padding:20px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;letter-spacing:.5px}
+  .brand .logo{
+    width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.18);
+    display:grid;place-items:center;font-size:19px;
+  }
+  .meeting{font-size:13px;line-height:1.7;color:rgba(255,255,255,.8);text-align:right}
+
+  /* ---------- 容器 ---------- */
+  .wrap{max-width:1060px;margin:0 auto;padding:24px}
+
+  /* ---------- 概览卡 ---------- */
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  .stat{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    box-shadow:0 1px 2px rgba(16,24,40,.05);
+  }
+  .stat .label{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .stat .value{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .stat .value small{font-size:14px;font-weight:600;color:var(--muted);margin-left:4px}
+
+  /* ---------- 筛选标签 ---------- */
+  .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .tab{
+    border:1px solid var(--line);background:#fff;border-radius:999px;
+    padding:8px 16px;font-size:14px;font-weight:600;color:var(--muted);
+    cursor:pointer;transition:.18s;font-family:inherit;
+  }
+  .tab:hover{color:var(--ink);border-color:#c9d2e6}
+  .tab.active{
+    background:var(--accent);border-color:var(--accent);color:#fff;
+    box-shadow:0 6px 16px -8px var(--accent);
+  }
+  .tab span{opacity:.75;margin-left:3px;font-weight:500}
+
+  /* ---------- 提案卡片 ---------- */
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:20px 22px;margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 28px -20px rgba(16,24,40,.5);
+  }
+  .tags{display:flex;gap:8px;align-items:center;margin-bottom:9px;flex-wrap:wrap}
+  .tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.3px}
+  .tag.id{background:#eef2ff;color:#4338ca}
+  .tag.active{background:#fff7e6;color:#b45309}
+  .tag.voted{background:#e8f7ef;color:#15803d}
+  .tag.pass{background:#e8f7ef;color:#15803d}
+  .tag.fail{background:#fdecee;color:#be123c}
+
+  .card h3{font-size:17.5px;margin:0 0 6px;line-height:1.4;letter-spacing:-.2px}
+  .meta{font-size:13px;color:var(--muted);margin:0}
+  .content{font-size:14.5px;line-height:1.78;color:#3c4763;margin:14px 0 18px}
+
+  /* ---------- 结果条 ---------- */
+  .result{margin-bottom:16px}
+  .bar{display:flex;gap:2px;height:10px;border-radius:999px;overflow:hidden;background:#eef1f7}
+  .bar .seg{transition:flex-grow .5s cubic-bezier(.4,0,.2,1)}
+  .seg.yes{background:var(--yes)}
+  .seg.no{background:var(--no)}
+  .seg.abstain{background:var(--abs)}
+
+  .legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+  .legend .item{display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .dot.yes{background:var(--yes)}
+  .dot.no{background:var(--no)}
+  .dot.abstain{background:var(--abs)}
+  .legend b{color:var(--ink);font-size:14px}
+  .legend em{font-style:normal;opacity:.7}
+  .legend .total{margin-left:auto;font-weight:600;color:#4b5675}
+
+  /* ---------- 投票按钮 ---------- */
+  .actions{display:flex;gap:10px}
+  .vote-btn{
+    flex:1;padding:11px 12px;border-radius:11px;border:1.5px solid var(--line);
+    background:#fff;font-size:15px;font-weight:700;color:#5a6683;
+    cursor:pointer;transition:.16s ease;font-family:inherit;
+  }
+  .vote-btn:disabled{opacity:.42;cursor:not-allowed}
+  .vote-btn.yes:hover:not(:disabled){border-color:var(--yes);color:var(--yes);background:#f2fbf6}
+  .vote-btn.no:hover:not(:disabled){border-color:var(--no);color:var(--no);background:#fef4f5}
+  .vote-btn.abstain:hover:not(:disabled){border-color:var(--abs);color:var(--abs);background:#fffaf1}
+  .vote-btn.yes.on{background:var(--yes);border-color:var(--yes);color:#fff;box-shadow:0 8px 18px -10px var(--yes)}
+  .vote-btn.no.on{background:var(--no);border-color:var(--no);color:#fff;box-shadow:0 8px 18px -10px var(--no)}
+  .vote-btn.abstain.on{background:var(--abs);border-color:var(--abs);color:#fff;box-shadow:0 8px 18px -10px var(--abs)}
+
+  .hint{font-size:12.5px;color:var(--muted);margin:12px 0 0}
+  .hint b{color:#3c4763}
+
+  /* ---------- 页脚 ---------- */
+  .foot{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    margin-top:26px;padding-top:18px;border-top:1px dashed var(--line);
+    font-size:12.5px;color:var(--muted);
+  }
+  .foot button{
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    border-radius:999px;padding:7px 15px;font-size:12.5px;font-weight:600;
+    cursor:pointer;font-family:inherit;transition:.16s;
+  }
+  .foot button:hover{color:var(--no);border-color:#f3c3c9}
+
+  /* ---------- 提示 ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,18px);
+    background:#161c2d;color:#fff;padding:12px 24px;border-radius:999px;
+    font-size:14px;font-weight:600;opacity:0;pointer-events:none;
+    transition:.28s ease;box-shadow:0 14px 32px -12px rgba(0,0,0,.55);z-index:60;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:640px){
+    .summary{grid-template-columns:1fr}
+    .topbar-inner{justify-content:center;text-align:center}
+    .meeting{text-align:center}
+    .legend .total{margin-left:0;width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="logo">🗳</span> 会议提案投票系统</div>
+    <div class="meeting">2025 年度第一次全体会议<br>第一会议室 · 应到 32 人</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="summary">
+    <div class="stat">
+      <div class="label">进行中提案</div>
+      <div class="value" id="s-active">--</div>
+    </div>
+    <div class="stat">
+      <div class="label">本机已投票</div>
+      <div class="value" id="s-voted">--</div>
+    </div>
+    <div class="stat">
+      <div class="label">已通过 / 已结束</div>
+      <div class="value" id="s-passed">--</div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-filter="all">全部 <span>5</span></button>
+    <button class="tab" data-filter="active">投票中 <span>3</span></button>
+    <button class="tab" data-filter="closed">已结束 <span>2</span></button>
+  </nav>
+
+  <div id="list"></div>
+
+  <footer class="foot">
+    <span>演示数据 · 投票记录仅保存在本机浏览器</span>
+    <button id="reset">清除本机投票记录</button>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ==================== 提案数据 ==================== */
+const PROPOSALS = [
+  {
+    id: 'P-001',
+    title: '关于 2025 年度预算方案的决议',
+    dept: '财务部',
+    proposer: '张明',
+    deadline: '2025-01-15 12:00',
+    status: 'active',
+    votes: { yes: 24, no: 3, abstain: 2 },
+    content: '会议审议了《2025 年度财务预算方案（草案）》。方案拟定全年预算总额 2,860 万元，其中研发投入占比由 26% 提升至 32%，市场推广费用压减 12%，行政开支保持零增长。方案同时明确了各部门季度预算调剂规则与超支审批流程，并要求财务部按月公示执行进度。'
+  },
+  {
+    id: 'P-002',
+    title: '关于设立「绿色办公」专项工作组的决议',
+    dept: '行政部',
+    proposer: '李静',
+    deadline: '2025-01-15 12:00',
+    status: 'active',
+    votes: { yes: 18, no: 6, abstain: 4 },
+    content: '为推进节能减排与办公成本优化，建议设立「绿色办公」专项工作组，由行政部牵头，成员单位包括信息中心、采购部与工会。工作组任期一年，负责制定无纸化办公、能耗监测、耗材循环利用三项实施细则，并按季度向办公会汇报进展。'
+  },
+  {
+    id: 'P-003',
+    title: '关于调整员工差旅报销标准的决议',
+    dept: '人力资源部',
+    proposer: '王强',
+    deadline: '2025-01-15 12:00',
+    status: 'active',
+    votes: { yes: 11, no: 14, abstain: 3 },
+    content: '结合近两年差旅费用数据与市场价格变化，建议将一线城市住宿标准由 600 元/晚上调至 750 元/晚，二线城市由 400 元/晚上调至 480 元/晚；同时将市内交通补贴由每日 60 元调整为凭票据实报销，单日上限 100 元。新标准自 2025 年 2 月 1 日起执行。'
+  },
+  {
+    id: 'P-004',
+    title: '关于 2024 年度优秀项目评选结果的决议',
+    dept: '评审委员会',
+    proposer: '陈曦',
+    deadline: '2025-01-14 17:00',
+    status: 'closed',
+    votes: { yes: 29, no: 1, abstain: 1 },
+    content: '经项目申报、初审与专家评审，拟确定「智能调度平台」「客户画像系统」等 5 个项目为 2024 年度优秀项目，并给予团队专项奖励。评审过程共收到申报材料 23 份，评审维度涵盖业务价值、技术创新、交付质量与团队协作。'
+  },
+  {
+    id: 'P-005',
+    title: '关于延长会议室使用时限的决议',
+    dept: '总经办',
+    proposer: '赵磊',
+    deadline: '2025-01-14 17:00',
+    status: 'closed',
+    votes: { yes: 8, no: 15, abstain: 5 },
+    content: '拟将各会议室单次预约最长时限由 2 小时延长至 4 小时，并开放 18:00 之后的晚间预约，同时取消各部门的固定时段保留。支持方认为可提升跨部门长会效率，反对方担心晚间管理成本与资源占用不均。'
+  }
+];
+
+const LABEL = { yes: '赞成', no: '反对', abstain: '弃权' };
+const STORE_KEY = 'meeting-votes-v1';
+
+/* ==================== 本地投票状态 ==================== */
+let myVotes = {};
+try {
+  myVotes = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+} catch (e) { myVotes = {}; }
+
+let filter = 'all';
+
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(myVotes));
+}
+
+/* 实时票数 = 基础票数 + 本机这一票 */
+function getCounts(p) {
+  const c = { yes: p.votes.yes, no: p.votes.no, abstain: p.votes.abstain };
+  const my = myVotes[p.id];
+  if (my) c[my]++;
+  return c;
+}
+
+/* ==================== 渲染 ==================== */
+function cardHTML(p) {
+  const c = getCounts(p);
+  const total = c.yes + c.no + c.abstain;
+  const pct = n => total ? ((n / total) * 100).toFixed(1) : '0.0';
+  const my = myVotes[p.id] || null;
+  const closed = p.status === 'closed';
+  const passed = c.yes > c.no;
+
+  let statusTag;
+  if (closed) {
+    statusTag = passed
+      ? '<span class="tag pass">已结束 · 通过</span>'
+      : '<span class="tag fail">已结束 · 未通过</span>';
+  } else {
+    statusTag = my
+      ? '<span class="tag voted">已投票</span>'
+      : '<span class="tag active">投票中</span>';
+  }
+
+  const seg = (key, cls) =>
+    c[key] > 0 ? `<span class="seg ${cls}" style="flex:${c[key]}"></span>` : '';
+
+  const dis = closed ? 'disabled' : '';
+  const btn = (key, text) =>
+    `<button class="vote-btn ${key} ${my === key ? 'on' : ''}" data-vote="${key}" ${dis}>${text}</button>`;
+
+  return `
+  <article class="card" data-id="${p.id}">
+    <div class="tags">
+      <span class="tag id">${p.id}</span>
+      ${statusTag}
+    </div>
+    <h3>${p.title}</h3>
+    <p class="meta">提案人：${p.proposer}（${p.dept}） · 截止 ${p.deadline}</p>
+    <p class="content">${p.content}</p>
+
+    <div class="result">
+      <div class="bar">
+        ${seg('yes', 'yes')}${seg('no', 'no')}${seg('abstain', 'abstain')}
+      </div>
+      <div class="legend">
+        <span class="item"><i class="dot yes"></i>赞成 <b>${c.yes}</b> <em>${pct(c.yes)}%</em></span>
+        <span class="item"><i class="dot no"></i>反对 <b>${c.no}</b> <em>${pct(c.no)}%</em></span>
+        <span class="item"><i class="dot abstain"></i>弃权 <b>${c.abstain}</b> <em>${pct(c.abstain)}%</em></span>
+        <span class="total">共 ${total} 票</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      ${btn('yes', '赞成')}${btn('no', '反对')}${btn('abstain', '弃权')}
+    </div>
+
+    ${closed ? '' : `<p class="hint">${
+      my ? `你已投 <b>${LABEL[my]}</b>，可再次点击同一选项撤销，或改投其他选项。`
+         : '请选择你的表决意见，投票结果将实时更新。'
+    }</p>`}
+  </article>`;
+}
+
+function render() {
+  const list = document.getElementById('list');
+  const data = PROPOSALS.filter(p => filter === 'all' ? true : p.status === filter);
+  list.innerHTML = data.length
+    ? data.map(cardHTML).join('')
+    : '<p style="text-align:center;color:#6b7794;padding:40px 0">暂无相关提案</p>';
+  updateSummary();
+  updateTabs();
+}
+
+function updateSummary() {
+  const activeCount = PROPOSALS.filter(p => p.status === 'active').length;
+  const votedCount = PROPOSALS.filter(p => myVotes[p.id]).length;
+  const closed = PROPOSALS.filter(p => p.status === 'closed');
+  const passed = closed.filter(p => getCounts(p).yes > getCounts(p).no).length;
+
+  document.getElementById('s-active').innerHTML = `${activeCount}<small>项</small>`;
+  document.getElementById('s-voted').innerHTML  = `${votedCount}<small>项</small>`;
+  document.getElementById('s-passed').innerHTML = `${passed}<small>/ ${closed.length} 项</small>`;
+}
+
+function updateTabs() {
+  document.querySelectorAll('.tab').forEach(t => {
+    const f = t.dataset.filter;
+    t.classList.toggle('active', f === filter);
+    const n = PROPOSALS.filter(p => f === 'all' || p.status === f).length;
+    t.querySelector('span').textContent = n;
+  });
+}
+
+/* ==================== 交互 ==================== */
+document.getElementById('list').addEventListener('click', e => {
+  const btn = e.target.closest('.vote-btn');
+  if (!btn || btn.disabled) return;
+
+  const id = btn.closest('.card').dataset.id;
+  const vote = btn.dataset.vote;
+  const p = PROPOSALS.find(x => x.id === id);
+  if (!p || p.status === 'closed') return;
+
+  if (myVotes[id] === vote) {
+    delete myVotes[id];
+    toast('已撤销投票');
+  } else {
+    myVotes[id] = vote;
+    toast(`已提交：${LABEL[vote]}`);
+  }
+
+  save();
+  render();
+});
+
+document.querySelector('.tabs').addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  filter = tab.dataset.filter;
+  render();
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  myVotes = {};
+  save();
+  render();
+  toast('已清除本机投票记录');
+});
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+/* 启动 */
+render();
+</script>
+</body>
+</html>
