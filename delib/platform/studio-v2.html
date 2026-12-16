@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>会议议事记录 · 信息展示</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --ink:#161c2d; --muted:#6b7794; --line:#e3e8f2;
+    --accent:#4f46e5; --yes:#15a34a; --no:#e0384a; --abs:#e08a1e;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 420px at 10% -10%, #e2e7ff 0%, transparent 60%),
+      radial-gradient(800px 400px at 100% 0%, #e6f0ff 0%, transparent 55%),
+      var(--bg);
+    min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+
+  /* 顶栏 */
+  .topbar{
+    background:linear-gradient(120deg,#191a4b 0%,#3f3ac9 55%,#6355f0 100%);
+    color:#fff; box-shadow:0 10px 30px -18px rgba(40,40,120,.8);
+  }
+  .topbar-inner{
+    max-width:1060px;margin:0 auto;padding:18px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:700;letter-spacing:.4px}
+  .brand .logo{
+    width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.18);
+    display:grid;place-items:center;font-size:18px;
+  }
+  .meeting{font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.8);text-align:right}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:22px}
+
+  /* 概览 */
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px 17px}
+  .stat .label{font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  .stat .value{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .stat .value small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px}
+
+  /* 卡片 */
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:15px;
+    padding:20px 22px;margin-bottom:14px;
+  }
+  .card-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:10px;flex-wrap:wrap;
+  }
+  .ch-left{display:flex;align-items:center;gap:8px}
+  .ch-right{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .proposer{font-weight:600;color:#55617d}
+
+  .tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:5px;letter-spacing:.2px}
+  .tag.id{background:#eef2ff;color:#4338ca}
+  .tag.type{background:#f1f5fb;color:#55617d}
+
+  .badge{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:5px}
+  .badge.draft{background:#eef2ff;color:#4338ca}
+  .badge.seconding{background:#e0f2fe;color:#0369a1}
+  .badge.debate{background:#fff7e6;color:#b45309}
+  .badge.voting{background:#fce7f3;color:#be185d}
+  .badge.resolved{background:#e8f7ef;color:#15803d}
+  .badge.resolved.fail{background:#fdecee;color:#be123c}
+
+  /* 文档 */
+  .doc-title{font-size:17.5px;margin:0 0 6px;line-height:1.4;letter-spacing:-.2px}
+  .doc-meta{font-size:12.5px;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ver-chip{
+    font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:5px;
+    background:#eef2ff;color:#4338ca;
+  }
+  .doc-body{font-size:14.5px;line-height:1.78;color:#3c4763;margin:0 0 10px;white-space:pre-wrap}
+  .doc-reason{
+    font-size:13px;line-height:1.65;color:#6b7794;
+    background:#f8f9fd;border-left:3px solid #c3cde0;
+    padding:7px 11px;border-radius:0 7px 7px 0;margin:0;
+  }
+  .doc-reason b{color:#55617d}
+
+  /* 版本历史 */
+  .versions{margin-top:12px;border:1px solid var(--line);border-radius:9px;background:#fbfcfe;overflow:hidden}
+  .versions summary{
+    list-style:none;font-size:12.5px;font-weight:600;color:var(--muted);
+    cursor:pointer;user-select:none;padding:8px 12px;display:flex;align-items:center;gap:7px;
+  }
+  .versions summary::-webkit-details-marker{display:none}
+  .versions summary::before{content:'▸';font-size:10px;transition:.15s}
+  .versions[open] summary::before{transform:rotate(90deg)}
+  .versions summary:hover{color:var(--ink)}
+  .versions summary em{font-style:normal;font-weight:500;margin-left:auto;font-size:11.5px}
+  .versions ul{list-style:none;margin:0;padding:0 12px 10px;display:flex;flex-direction:column;gap:8px}
+  .versions li{
+    background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    font-size:12.5px;line-height:1.6;color:#55617d;
+  }
+  .versions li .vh{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap}
+  .versions li .vno{font-weight:800;color:#4338ca}
+  .versions li .vnote{font-weight:600;color:#3c4763}
+  .versions li .vtime{margin-left:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+  .versions li p{margin:0;color:#6b7794}
+
+  /* 生命周期 */
+  .lifecycle{
+    display:flex;align-items:center;
+    margin:16px 0 14px;padding:11px 14px;
+    background:#f8f9fd;border:1px solid var(--line);border-radius:11px;
+    font-size:12px;overflow-x:auto;
+  }
+  .step{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .step .node{
+    width:20px;height:20px;border-radius:50%;border:2px solid var(--line);
+    background:#fff;display:grid;place-items:center;font-size:10.5px;font-weight:700;
+    color:var(--muted);flex-shrink:0;
+  }
+  .step.done .node{background:#e8f7ef;border-color:var(--yes);color:var(--yes)}
+  .step.current .node{background:var(--accent);border-color:var(--accent);color:#fff}
+  .step .label{color:var(--muted);font-weight:500}
+  .step.done .label{color:#15803d}
+  .step.current .label{color:var(--ink);font-weight:700}
+  .step .connector{width:22px;height:2px;background:var(--line);margin:0 7px;flex-shrink:0}
+  .step.done .connector{background:#a7e0c0}
+  .step.current .connector{background:linear-gradient(90deg,var(--accent),var(--line))}
+
+  /* 区块标题 */
+  .section-title{
+    font-size:12.5px;font-weight:700;color:#3c4763;
+    display:flex;align-items:center;gap:8px;margin:16px 0 9px;
+  }
+  .section-title em{font-style:normal;font-weight:500;color:var(--muted);font-size:12px;margin-left:auto}
+
+  /* 修正案 */
+  .amendments{display:flex;flex-direction:column;gap:7px}
+  .amendment{background:#f8f9fd;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+  .amendment.adopted{border-color:#a7e0c0;background:#f4fdf8}
+  .amendment.rejected{opacity:.6}
+  .am-head{display:flex;align-items:center;gap:7px;font-size:12.5px;margin-bottom:4px;flex-wrap:wrap}
+  .am-head b{color:#4338ca}
+  .am-title{font-weight:600;color:#3c4763}
+  .am-status{
+    font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;
+    background:#eef2ff;color:#55617d;margin-left:auto;
+  }
+  .am-status.adopted{background:#e8f7ef;color:#15803d}
+  .am-status.rejected{background:#fdecee;color:#be123c}
+  .amendment p{margin:0 0 5px;font-size:13px;line-height:1.6;color:#55617d}
+  .am-meta{font-size:11.5px;color:var(--muted)}
+
+  /* 评论区（辩论） */
+  .comments{display:flex;flex-direction:column;gap:7px}
+  .comment{
+    background:#f8f9fd;border:1px solid var(--line);
+    border-left:3px solid #cbd5e1;border-radius:8px;padding:8px 11px;
+  }
+  .comment.yes{border-left-color:var(--yes)}
+  .comment.no{border-left-color:var(--no)}
+  .comment.neutral{border-left-color:var(--abs)}
+  .comment-head{display:flex;align-items:center;gap:7px;font-size:12px;margin-bottom:3px;flex-wrap:wrap}
+  .comment-head .floor{font-weight:800;color:#4338ca;font-size:11.5px}
+  .comment-head b{color:#3c4763}
+  .side-tag{
+    font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;
+    background:#eef2ff;color:#4338ca;
+  }
+  .side-tag.no{background:#fdecee;color:#be123c}
+  .side-tag.neutral{background:#fff7e6;color:#b45309}
+  .time{margin-left:auto;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+  .comment p{margin:0;font-size:13px;line-height:1.6;color:#3c4763}
+  .empty-line{font-size:13px;color:var(--muted);margin:0;padding:6px 0}
+
+  /* 投票汇总 */
+  .bar{display:flex;gap:2px;height:9px;border-radius:999px;overflow:hidden;background:#eef1f7}
+  .bar .seg{transition:flex-grow .45s cubic-bezier(.4,0,.2,1)}
+  .seg.yes{background:var(--yes)}
+  .seg.no{background:var(--no)}
+  .seg.abstain{background:var(--abs)}
+  .legend{display:flex;align-items:center;gap:15px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .legend .item{display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .dot.yes{background:var(--yes)}
+  .dot.no{background:var(--no)}
+  .dot.abstain{background:var(--abs)}
+  .legend b{color:var(--ink);font-size:13.5px}
+  .legend em{font-style:normal;opacity:.7}
+  .legend .total{margin-left:auto;font-weight:600;color:#4b5675}
+
+  /* 投票明细 */
+  .vote-detail{margin-top:11px;border:1px solid var(--line);border-radius:9px;background:#fbfcfe;overflow:hidden}
+  .vote-detail summary{
+    list-style:none;font-size:12.5px;font-weight:600;color:var(--muted);
+    cursor:pointer;user-select:none;padding:8px 12px;display:flex;align-items:center;gap:7px;
+  }
+  .vote-detail summary::-webkit-details-marker{display:none}
+  .vote-detail summary::before{content:'▸';font-size:10px;transition:.15s}
+  .vote-detail[open] summary::before{transform:rotate(90deg)}
+  .vote-detail summary:hover{color:var(--ink)}
+  .vote-detail summary em{font-style:normal;font-weight:500;margin-left:auto;font-size:11.5px}
+  .vote-detail-body{max-height:340px;overflow:auto;padding:0 12px 10px}
+  .vote-table{width:100%;border-collapse:collapse;font-size:13px}
+  .vote-table th{
+    text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;
+    padding:6px 8px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:#fbfcfe;
+  }
+  .vote-table td{padding:7px 8px;border-bottom:1px dashed var(--line);vertical-align:top;line-height:1.55}
+  .vote-table tr:last-child td{border-bottom:none}
+  .vote-table .v-who{font-weight:600;color:#3c4763;white-space:nowrap}
+  .vote-table .v-reason{color:#6b7794}
+  .v-tag{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:4px;white-space:nowrap}
+  .v-tag.yes{background:#e8f7ef;color:#15803d}
+  .v-tag.no{background:#fdecee;color:#be123c}
+  .v-tag.abstain{background:#fff7e6;color:#b45309}
+
+  /* 决议 */
+  .resolution{
+    border-radius:11px;padding:13px 15px;margin-top:4px;
+  }
+  .resolution.pass{background:#f4fdf8;border:1px solid #a7e0c0}
+  .resolution.fail{background:#fef6f7;border:1px solid #f3c3c9}
+  .res-head{font-size:12px;font-weight:700;letter-spacing:.3px;margin-bottom:8px}
+  .resolution.pass .res-head{color:#15803d}
+  .resolution.fail .res-head{color:#be123c}
+  .res-text{font-size:13.5px;line-height:1.7;color:#3c4763;margin:10px 0 0}
+  .res-text strong{color:#15803d}
+  .res-text strong.fail{color:#be123c}
+
+  /* 会议记录 */
+  .timeline{border-top:1px dashed var(--line);margin-top:15px;padding-top:11px}
+  .timeline summary{
+    list-style:none;font-size:12.5px;font-weight:600;color:var(--muted);
+    cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;
+  }
+  .timeline summary::-webkit-details-marker{display:none}
+  .timeline summary::before{content:'▸';font-size:10px;transition:.15s}
+  .timeline[open] summary::before{transform:rotate(90deg)}
+  .timeline summary:hover{color:var(--ink)}
+  .timeline ul{list-style:none;margin:9px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+  .timeline li{font-size:12.5px;color:#55617d;line-height:1.6;padding-left:12px;position:relative}
+  .timeline li::before{content:'';position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#c3cde0}
+  .timeline li .t{color:var(--muted);font-size:11.5px;margin-right:6px;font-variant-numeric:tabular-nums}
+  .timeline li b{color:#3c4763;margin-right:4px}
+
+  .empty{text-align:center;color:var(--muted);padding:44px 0;font-size:14px}
+  .foot{
+    margin-top:24px;padding-top:16px;border-top:1px dashed var(--line);
+    font-size:12.5px;color:var(--muted);text-align:center;
+  }
+
+  @media (max-width:640px){
+    .summary{grid-template-columns:1fr}
+    .topbar-inner{justify-content:center;text-align:center}
+    .meeting{text-align:center}
+    .legend .total{margin-left:0;width:100%}
+    .card{padding:16px}
+    .lifecycle{padding:9px 10px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="logo">🗳</span> 会议议事记录</div>
+    <div class="meeting">2025 年度第一次全体会议<br>第一会议室 · 应到 32 人 · 法定 20 人</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="summary">
+    <div class="stat"><div class="label">进行中文件</div><div class="value" id="s-active">--</div></div>
+    <div class="stat"><div class="label">已通过决议</div><div class="value" id="s-adopted">--</div></div>
+    <div class="stat"><div class="label">未通过</div><div class="value" id="s-rejected">--</div></div>
+  </section>
+
+  <div id="list"></div>
+
+  <footer class="foot">演示数据 · 所有内容为只读展示</footer>
+</div>
+
+<script>
+/* ==================== 常量 ==================== */
+const SIDE_CLASS = { '赞成':'yes', '反对':'no', '中立':'neutral' };
+const VOTE_LABEL = { yes:'赞成', no:'反对', abstain:'弃权' };
+
+const STEPS = [
+  { key:'draft',    label:'草拟' },
+  { key:'seconding',label:'附议' },
+  { key:'debate',   label:'辩论' },
+  { key:'voting',   label:'表决' },
+  { key:'resolved', label:'决议' }
+];
+const STEP_INDEX = { draft:0, seconding:1, debate:2, voting:3, resolved:4 };
+
+const STAGE_META = {
+  draft:     { label:'草拟中', cls:'draft' },
+  seconding: { label:'附议中', cls:'seconding' },
+  debate:    { label:'辩论中', cls:'debate' },
+  voting:    { label:'表决中', cls:'voting' }
+};
+const ACTIVE_STAGES = ['draft','seconding','debate','voting'];
+
+/* ==================== 数据 ==================== */
+const PROPOSALS = [
+  /* ---------- P-001 辩论中，有草案 + 待裁决修正案 ---------- */
+  {
+    id:'P-001', title:'关于 2025 年度预算方案的决议', type:'普通动议', stage:'debate',
+    proposer:'张明', dept:'财务部', deadline:'2025-01-15 12:00',
+    content:'会议审议了《2025 年度财务预算方案（草案）》。方案拟定全年预算总额 2,860 万元，其中研发投入占比由 26% 提升至 32%，市场推广费用压减 12%，行政开支保持零增长。方案同时明确了各部门季度预算调剂规则与超支审批流程，并要求财务部按月公示执行进度。',
+    reason:'研发投入不足已影响产品迭代节奏，需通过预算结构调整予以保障。',
+    seconders:['李静','王强'], secondRequired:2,
+    comments:[
+      { who:'李静', time:'10:12', side:'赞成', text:'研发占比提升至 32% 与三年规划一致，建议尽快落地。' },
+      { who:'陈曦', time:'10:18', side:'反对', text:'市场费用压减 12% 可能影响 Q2 获客目标，建议分阶段调整。' },
+      { who:'赵磊', time:'10:24', side:'中立', text:'需要更多数据支撑，建议财务部补充测算。' }
+    ],
+    amendments:[
+      { id:'A-1', title:'市场费用分阶段压减', content:'将市场推广费用压减比例由 12% 调整为第一年 6%、第二年 12%，分两年到位。', status:'pending', proposer:'陈曦', time:'10:20' }
+    ],
+    versions:[
+      { v:1, note:'原始草案', content:'会议审议了《2025 年度财务预算方案（草案）》。方案拟定全年预算总额 2,860 万元，其中研发投入占比由 26% 提升至 32%，市场推广费用压减 12%，行政开支保持零增长。方案同时明确了各部门季度预算调剂规则与超支审批流程，并要求财务部按月公示执行进度。', time:'10:05' }
+    ],
+    vote:null, voteRecords:[],
+    outcome:null,
+    history:[
+      { time:'10:05', actor:'张明', action:'提出动议', detail:'关于 2025 年度预算方案的决议' },
+      { time:'10:07', actor:'李静', action:'附议', detail:'' },
+      { time:'10:08', actor:'王强', action:'附议', detail:'' },
+      { time:'10:10', actor:'主席', action:'进入辩论', detail:'' }
+    ]
+  },
+
+  /* ---------- P-002 附议中，只有草案 ---------- */
+  {
+    id:'P-002', title:'关于设立「绿色办公」专项工作组的决议', type:'普通动议', stage:'seconding',
+    proposer:'李静', dept:'行政部', deadline:'2025-01-15 12:00',
+    content:'为推进节能减排与办公成本优化，建议设立「绿色办公」专项工作组，由行政部牵头，成员单位包括信息中心、采购部与工会。工作组任期一年，负责制定无纸化办公、能耗监测、耗材循环利用三项实施细则，并按季度向办公会汇报进展。',
+    reason:'近三年办公耗材与能耗支出年均增长 8%，需建立跨部门推进机制。',
+    seconders:['赵磊'], secondRequired:2,
+    comments:[],
+    amendments:[],
+    versions:[
+      { v:1, note:'原始草案', content:'为推进节能减排与办公成本优化，建议设立「绿色办公」专项工作组，由行政部牵头，成员单位包括信息中心、采购部与工会。工作组任期一年，负责制定无纸化办公、能耗监测、耗材循环利用三项实施细则，并按季度向办公会汇报进展。', time:'10:02' }
+    ],
+    vote:null, voteRecords:[],
+    outcome:null,
+    history:[
+      { time:'10:02', actor:'李静', action:'提出动议', detail:'关于设立「绿色办公」专项工作组的决议' },
+      { time:'10:03', actor:'赵磊', action:'附议', detail:'' }
+    ]
+  },
+
+  /* ---------- P-003 表决中，草案已整合修正案 ---------- */
+  {
+    id:'P-003', title:'关于调整员工差旅报销标准的决议', type:'普通动议', stage:'voting',
+    proposer:'王强', dept:'人力资源部', deadline:'2025-01-15 12:00',
+    content:'结合近两年差旅费用数据与市场价格变化，建议将一线城市住宿标准由 600 元/晚上调至 700 元/晚（第二年再调整至 750 元/晚），二线城市由 400 元/晚上调至 480 元/晚；同时将市内交通补贴由每日 60 元调整为凭票据实报销，单日上限 100 元。新标准自 2025 年 2 月 1 日起执行。',
+    reason:'现行标准已三年未调整，一线城市住宿成本明显上升，影响出差体验与合规报销。',
+    seconders:['陈曦','李静'], secondRequired:2,
+    comments:[
+      { who:'陈曦', time:'11:02', side:'赞成', text:'现行标准确实偏低，员工多次反映住宿难订。' },
+      { who:'赵磊', time:'11:09', side:'反对', text:'上调幅度过大，建议先做小范围试点。' }
+    ],
+    amendments:[
+      { id:'A-1', title:'一线城市住宿标准分阶段上调', content:'一线城市住宿标准第一年调整为 700 元/晚，第二年再调整为 750 元/晚。', status:'adopted', proposer:'陈曦', time:'11:05' }
+    ],
+    versions:[
+      { v:1, note:'原始草案', content:'结合近两年差旅费用数据与市场价格变化，建议将一线城市住宿标准由 600 元/晚上调至 750 元/晚，二线城市由 400 元/晚上调至 480 元/晚；同时将市内交通补贴由每日 60 元调整为凭票据实报销，单日上限 100 元。新标准自 2025 年 2 月 1 日起执行。', time:'10:50' },
+      { v:2, note:'采纳 A-1：一线城市分阶段上调', content:'结合近两年差旅费用数据与市场价格变化，建议将一线城市住宿标准由 600 元/晚上调至 700 元/晚（第二年再调整至 750 元/晚），二线城市由 400 元/晚上调至 480 元/晚；同时将市内交通补贴由每日 60 元调整为凭票据实报销，单日上限 100 元。新标准自 2025 年 2 月 1 日起执行。', time:'11:12' }
+    ],
+    vote:{ yes:9, no:4, abstain:1, quorum:20, threshold:'simple' },
+    voteRecords:[
+      { who:'张明', vote:'yes', reason:'研发投入需要保障，差旅标准也应同步调整' },
+      { who:'李静', vote:'yes', reason:'与三年规划一致' },
+      { who:'王强', vote:'yes', reason:'员工多次反映住宿难订' },
+      { who:'陈曦', vote:'no', reason:'幅度过大，应先试点' },
+      { who:'赵磊', vote:'no', reason:'应先做小范围试点' },
+      { who:'周敏', vote:'yes', reason:'市场价已上涨' },
+      { who:'吴涛', vote:'no', reason:'预算紧张' },
+      { who:'郑丽', vote:'yes', reason:'有利于出差效率' },
+      { who:'孙浩', vote:'yes', reason:'标准合理' },
+      { who:'刘洋', vote:'no', reason:'二线城市涨幅偏高' },
+      { who:'黄婷', vote:'yes', reason:'住宿难订是普遍反馈' },
+      { who:'林峰', vote:'yes', reason:'合规报销更方便' },
+      { who:'何静', vote:'abstain', reason:'信息不足，难以判断' },
+      { who:'郭强', vote:'yes', reason:'支持调整' }
+    ],
+    outcome:null,
+    history:[
+      { time:'10:50', actor:'王强', action:'提出动议', detail:'关于调整员工差旅报销标准的决议' },
+      { time:'10:52', actor:'陈曦', action:'附议', detail:'' },
+      { time:'10:53', actor:'李静', action:'附议', detail:'' },
+      { time:'10:55', actor:'主席', action:'进入辩论', detail:'' },
+      { time:'11:12', actor:'主席', action:'采纳修正案', detail:'A-1 → v2' },
+      { time:'11:15', actor:'主席', action:'结束辩论，进入表决', detail:'表决文本 v2' }
+    ]
+  },
+
+  /* ---------- P-004 已通过，整合两个修正案 ---------- */
+  {
+    id:'P-004', title:'关于 2024 年度优秀项目评选结果的决议', type:'普通动议', stage:'resolved',
+    proposer:'陈曦', dept:'评审委员会', deadline:'2025-01-14 17:00',
+    content:'经项目申报、初审与专家评审，拟确定「智能调度平台」「客户画像系统」等 5 个项目为 2024 年度优秀项目，并增设「最佳创新奖」1 名；团队专项奖励金额由 2 万元调整为 3 万元。评审过程共收到申报材料 23 份，评审维度涵盖业务价值、技术创新、交付质量与团队协作。',
+    reason:'年度评优是公司激励体系的重要组成部分，需经全体会议确认。',
+    seconders:['李静','王强'], secondRequired:2,
+    comments:[
+      { who:'李静', time:'14:08', side:'赞成', text:'评审流程规范，结果令人信服。' },
+      { who:'王强', time:'14:12', side:'反对', text:'建议增加透明度，公布评分明细。' }
+    ],
+    amendments:[
+      { id:'A-1', title:'增设最佳创新奖', content:'在原有 5 个优秀项目之外，增设「最佳创新奖」1 名，奖励在技术创新方面表现突出的团队。', status:'adopted', proposer:'李静', time:'14:10' },
+      { id:'A-2', title:'提高团队奖励金额', content:'团队专项奖励金额由 2 万元调整为 3 万元。', status:'adopted', proposer:'王强', time:'14:14' }
+    ],
+    versions:[
+      { v:1, note:'原始草案', content:'经项目申报、初审与专家评审，拟确定「智能调度平台」「客户画像系统」等 5 个项目为 2024 年度优秀项目，并给予团队专项奖励。评审过程共收到申报材料 23 份，评审维度涵盖业务价值、技术创新、交付质量与团队协作。', time:'14:00' },
+      { v:2, note:'采纳 A-1：增设最佳创新奖', content:'经项目申报、初审与专家评审，拟确定「智能调度平台」「客户画像系统」等 5 个项目为 2024 年度优秀项目，并增设「最佳创新奖」1 名；评审过程共收到申报材料 23 份，评审维度涵盖业务价值、技术创新、交付质量与团队协作。', time:'14:15' },
+      { v:3, note:'采纳 A-2：奖励金额调整', content:'经项目申报、初审与专家评审，拟确定「智能调度平台」「客户画像系统」等 5 个项目为 2024 年度优秀项目，并增设「最佳创新奖」1 名；团队专项奖励金额由 2 万元调整为 3 万元。评审过程共收到申报材料 23 份，评审维度涵盖业务价值、技术创新、交付质量与团队协作。', time:'14:20' }
+    ],
+    vote:{ yes:29, no:1, abstain:1, quorum:20, threshold:'simple' },
+    voteRecords:[
+      { who:'张明', vote:'yes', reason:'项目质量高，值得奖励' },
+      { who:'李静', vote:'yes', reason:'评选流程规范' },
+      { who:'王强', vote:'yes', reason:'激励作用明显' },
+      { who:'陈曦', vote:'no', reason:'评审标准不够透明' },
+      { who:'赵磊', vote:'abstain', reason:'未参与评审，不了解细节' },
+      { who:'周敏', vote:'yes', reason:'业务价值突出' },
+      { who:'吴涛', vote:'yes', reason:'技术创新明显' },
+      { who:'郑丽', vote:'yes', reason:'交付质量好' },
+      { who:'孙浩', vote:'yes', reason:'团队协作佳' },
+      { who:'刘洋', vote:'yes', reason:'实至名归' },
+      { who:'黄婷', vote:'yes', reason:'建议增加名额' },
+      { who:'林峰', vote:'yes', reason:'支持' },
+      { who:'何静', vote:'yes', reason:'公平公正' },
+      { who:'郭强', vote:'yes', reason:'激励团队' },
+      { who:'马丽', vote:'yes', reason:'评审维度全面' },
+      { who:'朱伟', vote:'yes', reason:'同意' },
+      { who:'胡军', vote:'yes', reason:'同意' },
+      { who:'高翔', vote:'yes', reason:'同意' },
+      { who:'林娜', vote:'yes', reason:'同意' },
+      { who:'罗峰', vote:'yes', reason:'同意' },
+      { who:'梁爽', vote:'yes', reason:'同意' },
+      { who:'宋佳', vote:'yes', reason:'同意' },
+      { who:'唐磊', vote:'yes', reason:'同意' },
+      { who:'许静', vote:'yes', reason:'同意' },
+      { who:'韩冰', vote:'yes', reason:'同意' },
+      { who:'冯刚', vote:'yes', reason:'同意' },
+      { who:'邓丽', vote:'yes', reason:'同意' },
+      { who:'曹阳', vote:'yes', reason:'同意' },
+      { who:'彭勇', vote:'yes', reason:'同意' },
+      { who:'曾敏', vote:'yes', reason:'同意' },
+      { who:'肖楠', vote:'yes', reason:'同意' }
+    ],
+    outcome:'adopted',
+    history:[
+      { time:'14:00', actor:'陈曦', action:'提出动议', detail:'关于 2024 年度优秀项目评选结果的决议' },
+      { time:'14:02', actor:'李静', action:'附议', detail:'' },
+      { time:'14:03', actor:'王强', action:'附议', detail:'' },
+      { time:'14:05', actor:'主席', action:'进入辩论', detail:'' },
+      { time:'14:15', actor:'主席', action:'采纳修正案', detail:'A-1 → v2' },
+      { time:'14:20', actor:'主席', action:'采纳修正案', detail:'A-2 → v3' },
+      { time:'14:25', actor:'主席', action:'结束辩论，进入表决', detail:'表决文本 v3' },
+      { time:'14:35', actor:'主席', action:'结束表决', detail:'通过' }
+    ]
+  },
+
+  /* ---------- P-005 未通过 ---------- */
+  {
+    id:'P-005', title:'关于延长会议室使用时限的决议', type:'普通动议', stage:'resolved',
+    proposer:'赵磊', dept:'总经办', deadline:'2025-01-14 17:00',
+    content:'拟将各会议室单次预约最长时限由 2 小时延长至 4 小时，并开放 18:00 之后的晚间预约，同时取消各部门的固定时段保留。支持方认为可提升跨部门长会效率，反对方担心晚间管理成本与资源占用不均。',
+    reason:'跨部门长会频繁，2 小时时限导致会议中断、续约困难。',
+    seconders:['王强'], secondRequired:1,
+    comments:[
+      { who:'张明', time:'15:06', side:'赞成', text:'跨部门长会确实需要更长时间。' },
+      { who:'陈曦', time:'15:10', side:'反对', text:'晚间管理成本需要考虑。' }
+    ],
+    amendments:[],
+    versions:[
+      { v:1, note:'原始草案', content:'拟将各会议室单次预约最长时限由 2 小时延长至 4 小时，并开放 18:00 之后的晚间预约，同时取消各部门的固定时段保留。支持方认为可提升跨部门长会效率，反对方担心晚间管理成本与资源占用不均。', time:'15:00' }
+    ],
+    vote:{ yes:8, no:15, abstain:5, quorum:20, threshold:'simple' },
+    voteRecords:[
+      { who:'张明', vote:'yes', reason:'长会需求确实存在' },
+      { who:'李静', vote:'yes', reason:'提升跨部门协作效率' },
+      { who:'王强', vote:'yes', reason:'支持延长' },
+      { who:'陈曦', vote:'no', reason:'晚间管理成本高' },
+      { who:'赵磊', vote:'no', reason:'资源占用不均' },
+      { who:'周敏', vote:'yes', reason:'4 小时更合理' },
+      { who:'吴涛', vote:'no', reason:'2 小时足够' },
+      { who:'郑丽', vote:'yes', reason:'缓解续约困难' },
+      { who:'孙浩', vote:'yes', reason:'支持' },
+      { who:'刘洋', vote:'no', reason:'固定时段保留有必要' },
+      { who:'黄婷', vote:'yes', reason:'支持' },
+      { who:'林峰', vote:'yes', reason:'支持' },
+      { who:'何静', vote:'no', reason:'晚间无人值守' },
+      { who:'郭强', vote:'no', reason:'增加保洁成本' },
+      { who:'马丽', vote:'no', reason:'担心滥用' },
+      { who:'朱伟', vote:'no', reason:'反对' },
+      { who:'胡军', vote:'no', reason:'反对' },
+      { who:'高翔', vote:'no', reason:'反对' },
+      { who:'林娜', vote:'no', reason:'反对' },
+      { who:'罗峰', vote:'no', reason:'反对' },
+      { who:'梁爽', vote:'no', reason:'反对' },
+      { who:'宋佳', vote:'no', reason:'反对' },
+      { who:'唐磊', vote:'no', reason:'反对' },
+      { who:'许静', vote:'abstain', reason:'信息不足' },
+      { who:'韩冰', vote:'abstain', reason:'信息不足' },
+      { who:'冯刚', vote:'abstain', reason:'信息不足' },
+      { who:'邓丽', vote:'abstain', reason:'信息不足' },
+      { who:'曹阳', vote:'abstain', reason:'信息不足' }
+    ],
+    outcome:'rejected',
+    history:[
+      { time:'15:00', actor:'赵磊', action:'提出动议', detail:'关于延长会议室使用时限的决议' },
+      { time:'15:01', actor:'王强', action:'附议', detail:'' },
+      { time:'15:03', actor:'主席', action:'进入辩论', detail:'' },
+      { time:'15:20', actor:'主席', action:'结束辩论，进入表决', detail:'' },
+      { time:'15:40', actor:'主席', action:'结束表决', detail:'未通过' }
+    ]
+  },
+
+  /* ---------- P-006 草拟中，只有草案 ---------- */
+  {
+    id:'P-006', title:'关于修订会议管理制度的动议', type:'普通动议', stage:'draft',
+    proposer:'张明', dept:'总经办', deadline:'2025-01-16 12:00',
+    content:'拟对现行《会议管理制度》进行修订，明确动议提出、附议、辩论、表决各环节的操作规范，并规定会议记录与决议归档要求。',
+    reason:'现行制度未覆盖完整议事流程，会议记录格式不统一。',
+    seconders:[], secondRequired:2,
+    comments:[],
+    amendments:[],
+    versions:[],
+    vote:null, voteRecords:[],
+    outcome:null,
+    history:[
+      { time:'16:00', actor:'张明', action:'草拟动议', detail:'关于修订会议管理制度的动议' }
+    ]
+  }
+];
+
+/* ==================== 渲染 ==================== */
+function lifecycleHTML(p) {
+  const idx = STEP_INDEX[p.stage];
+  return `<div class="lifecycle">${STEPS.map((s, i) => {
+    let cls = 'step';
+    if (i < idx) cls += ' done';
+    else if (i === idx) cls += ' current';
+    const node = i < idx ? '✓' : (i + 1);
+    return `
+      <div class="${cls}">
+        <span class="node">${node}</span>
+        <span class="label">${s.label}</span>
+      </div>
+      ${i < STEPS.length - 1 ? '<span class="connector"></span>' : ''}`;
+  }).join('')}</div>`;
+}
+
+function versionsHTML(p) {
+  if (!p.versions || p.versions.length === 0) return '';
+  const cur = p.versions.length;
+  return `
+    <details class="versions">
+      <summary>文本版本 <em>当前 v${cur} · 共 ${cur} 版</em></summary>
+      <ul>
+        ${p.versions.map(v => `
+          <li>
+            <div class="vh">
+              <span class="vno">v${v.v}</span>
+              <span class="vnote">${v.note}</span>
+              <span class="vtime">${v.time}</span>
+            </div>
+            <p>${v.content}</p>
+          </li>`).join('')}
+      </ul>
+    </details>`;
+}
+
+function amendmentsHTML(p) {
+  if (!p.amendments || p.amendments.length === 0) return '';
+  return `
+    <div class="section-title"><span>修正案</span><em>${p.amendments.length} 项</em></div>
+    <div class="amendments">
+      ${p.amendments.map(a => {
+        const st = a.status === 'pending' ? '待裁决' : a.status === 'adopted' ? '已并入正文' : '已否决';
+        const cls = a.status === 'pending' ? '' : a.status;
+        return `
+          <div class="amendment ${a.status}">
+            <div class="am-head">
+              <b>${a.id}</b><span class="am-title">${a.title}</span>
+              <span class="am-status ${cls}">${st}</span>
+            </div>
+            <p>${a.content}</p>
+            <div class="am-meta">提出人：${a.proposer} · ${a.time}</div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function commentsHTML(p) {
+  if (!p.comments || p.comments.length === 0) return '';
+  return `
+    <div class="section-title"><span>辩论 / 评论区</span><em>${p.comments.length} 条</em></div>
+    <div class="comments">
+      ${p.comments.map((c, i) => `
+        <div class="comment ${SIDE_CLASS[c.side] || 'neutral'}">
+          <div class="comment-head">
+            <span class="floor">#${i + 1}</span>
+            <b>${c.who}</b>
+            <span class="side-tag ${SIDE_CLASS[c.side] || 'neutral'}">${c.side}</span>
+            <span class="time">${c.time}</span>
+          </div>
+          <p>${c.text}</p>
+        </div>`).join('')}
+    </div>`;
+}
+
+function voteSummaryHTML(p) {
+  const v = p.vote;
+  if (!v) return '';
+  const total = v.yes + v.no + v.abstain;
+  const pct = n => total ? ((n / total) * 100).toFixed(1) : '0.0';
+  const seg = (k, cls) => v[k] > 0 ? `<span class="seg ${cls}" style="flex:${v[k]}"></span>` : '';
+  return `
+    <div>
+      <div class="bar">${seg('yes','yes')}${seg('no','no')}${seg('abstain','abstain')}</div>
+      <div class="legend">
+        <span class="item"><i class="dot yes"></i>赞成 <b>${v.yes}</b> <em>${pct(v.yes)}%</em></span>
+        <span class="item"><i class="dot no"></i>反对 <b>${v.no}</b> <em>${pct(v.no)}%</em></span>
+        <span class="item"><i class="dot abstain"></i>弃权 <b>${v.abstain}</b> <em>${pct(v.abstain)}%</em></span>
+        <span class="total">共 ${total} 票 / 法定 ${v.quorum} 人</span>
+      </div>
+    </div>`;
+}
+
+function voteDetailHTML(p) {
+  if (!p.voteRecords || p.voteRecords.length === 0) return '';
+  return `
+    <details class="vote-detail">
+      <summary>查看投票明细 <em>${p.voteRecords.length} 人已投</em></summary>
+      <div class="vote-detail-body">
+        <table class="vote-table">
+          <thead><tr><th>参会人</th><th>表决</th><th>理由</th></tr></thead>
+          <tbody>
+            ${p.voteRecords.map(r => `
+              <tr>
+                <td class="v-who">${r.who}</td>
+                <td><span class="v-tag ${r.vote}">${VOTE_LABEL[r.vote]}</span></td>
+                <td class="v-reason">${r.reason}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </details>`;
+}
+
+function voteSectionHTML(p) {
+  if (!p.vote) return '';
+  if (p.stage === 'resolved') {
+    const passed = p.outcome === 'adopted';
+    const adoptedCount = (p.amendments || []).filter(a => a.status === 'adopted').length;
+    const versionCount = (p.versions || []).length;
+    return `
+      <div class="section-title"><span>最终表决</span><em>${passed ? '通过' : '未通过'}</em></div>
+      <div class="resolution ${passed ? 'pass' : 'fail'}">
+        <div class="res-head">${passed ? '经表决通过，形成最终决议' : '经表决未通过，不予采纳'}</div>
+        ${voteSummaryHTML(p)}
+        <p class="res-text">
+          ${passed
+            ? `本文本整合 <strong>${adoptedCount}</strong> 项修正案（共 v${versionCount} 版），经表决<strong>通过</strong>。`
+            : `本文本整合 <strong>${adoptedCount}</strong> 项修正案（共 v${versionCount} 版），经表决<strong class="fail">未获通过</strong>。`}
+        </p>
+      </div>
+      ${voteDetailHTML(p)}`;
+  }
+  return `
+    <div class="section-title"><span>表决进行中</span><em>${p.voteRecords.length} 人已投</em></div>
+    ${voteSummaryHTML(p)}
+    ${voteDetailHTML(p)}`;
+}
+
+function renderCard(p) {
+  const isResolved = p.stage === 'resolved';
+  const meta = STAGE_META[p.stage] || { label:'已决议', cls:'resolved' };
+  const outcomeCls = isResolved && p.outcome === 'rejected' ? 'fail' : '';
+  const badgeCls = isResolved ? `resolved ${outcomeCls}` : meta.cls;
+  const badgeLabel = isResolved
+    ? (p.outcome === 'adopted' ? '已通过' : '未通过')
+    : meta.label;
+
+  const curVer = (p.versions && p.versions.length) || 0;
+  const adoptedCount = (p.amendments || []).filter(a => a.status === 'adopted').length;
+  const pendingCount = (p.amendments || []).filter(a => a.status === 'pending').length;
+
+  const timeline = p.history.length ? `
+    <details class="timeline">
+      <summary>会议记录（${p.history.length} 条）</summary>
+      <ul>
+        ${p.history.map(h => `<li><span class="t">${h.time}</span><b>${h.actor}</b>${h.action}${h.detail ? '：' + h.detail : ''}</li>`).join('')}
+      </ul>
+    </details>` : '';
+
+  return `
+  <article class="card">
+    <div class="card-head">
+      <div class="ch-left">
+        <span class="tag id">${p.id}</span>
+        <span class="badge ${badgeCls}">${badgeLabel}</span>
+      </div>
+      <div class="ch-right">
+        <span class="tag type">${p.type}</span>
+        <span class="proposer">${p.proposer} · ${p.dept}</span>
+      </div>
+    </div>
+
+    <h3 class="doc-title">${p.title}</h3>
+    <p class="doc-meta">
+      <span>截止 ${p.deadline}</span>
+      ${curVer ? `<span class="ver-chip">v${curVer}</span>` : ''}
+      ${adoptedCount ? `<span>已整合 ${adoptedCount} 项修正案</span>` : ''}
+      ${pendingCount ? `<span style="color:#b45309;font-weight:600">${pendingCount} 项修正案待裁决</span>` : ''}
+    </p>
+    <p class="doc-body">${p.content}</p>
+    ${p.reason ? `<p class="doc-reason"><b>提出理由：</b>${p.reason}</p>` : ''}
+
+    ${versionsHTML(p)}
+    ${lifecycleHTML(p)}
+    ${amendmentsHTML(p)}
+    ${commentsHTML(p)}
+    ${voteSectionHTML(p)}
+    ${timeline}
+  </article>`;
+}
+
+function render() {
+  document.getElementById('list').innerHTML = PROPOSALS.map(renderCard).join('');
+  updateSummary();
+}
+
+function updateSummary() {
+  const active = PROPOSALS.filter(p => ACTIVE_STAGES.includes(p.stage)).length;
+  const adopted = PROPOSALS.filter(p => p.stage === 'resolved' && p.outcome === 'adopted').length;
+  const rejected = PROPOSALS.filter(p => p.stage === 'resolved' && p.outcome === 'rejected').length;
+  document.getElementById('s-active').innerHTML = `${active}<small>项</small>`;
+  document.getElementById('s-adopted').innerHTML = `${adopted}<small>项</small>`;
+  document.getElementById('s-rejected').innerHTML = `${rejected}<small>项</small>`;
+}
+
+render();
+</script>
+</body>
+</html>
