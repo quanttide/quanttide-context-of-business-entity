@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang=”zh-CN“>
+<head>
+  <meta charset=”UTF-8“ />
+  <meta name=”viewport“ content=”width=device-width, initial-scale=1.0, viewport-fit=cover“ />
+  <title>Design Workbench</title>
+  <style>
+    :root {
+      —bg: #f4f6fb;
+      —panel: #ffffff;
+      —border: #e5e7eb;
+      —text: #111827;
+      —muted: #6b7280;
+      —accent: #2563eb;
+      —accent-soft: #eff6ff;
+      —green: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: var(—bg);
+      color: var(—text);
+      font-family: ui-sans-serif, system-ui, -apple-system, ”Segoe UI“, Roboto,
+        ”Helvetica Neue“, Arial, ”PingFang SC“, ”Microsoft YaHei“, sans-serif;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .app {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      flex: 0 0 auto;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      background: #fff;
+      border-bottom: 1px solid var(—border);
+      z-index: 2;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: 0.2px;
+    }
+
+    .project-input {
+      width: 220px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(—border);
+      border-radius: 8px;
+      background: #f9fafb;
+      color: var(—text);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .project-input:focus {
+      border-color: var(—accent);
+      background: #fff;
+    }
+
+    .spacer { flex: 1; }
+
+    .btn {
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(—border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(—text);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: #f9fafb; }
+
+    .btn-primary {
+      background: var(—accent);
+      border-color: var(—accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover { background: #1d4ed8; }
+
+    /* 工作区 */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      padding: 12px;
+    }
+
+    .pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(—panel);
+      border: 1px solid var(—border);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .pane-left { flex: 0 0 calc(50% - 5px); }
+    .pane-right { flex: 1; }
+
+    .splitter {
+      flex: 0 0 10px;
+      cursor: col-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .splitter::before {
+      content: ”“;
+      width: 2px;
+      height: 32px;
+      border-radius: 2px;
+      background: #cbd5e1;
+      transition: height 0.15s ease, background 0.15s ease;
+    }
+
+    .splitter:hover::before {
+      height: 48px;
+      background: #94a3b8;
+    }
+
+    .pane-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(—border);
+    }
+
+    .pane-title {
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .pane-sub {
+      font-size: 11px;
+      color: var(—muted);
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(—accent-soft);
+      color: var(—accent);
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .badge.green {
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .pane-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    /* 卡片 */
+    .card {
+      flex: 0 0 auto;
+      padding: 12px;
+      border: 1px solid var(—border);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(—muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* 网页状态预览 */
+    .state-preview {
+      padding: 10px;
+      border: 1px solid var(—border);
+      border-radius: 10px;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .state-preview.light {
+      —mini-bg: #ffffff;
+      —mini-text: #0f172a;
+      —mini-muted: #94a3b8;
+      —mini-accent: #2563eb;
+      border-color: #e2e8f0;
+      background: var(—mini-bg);
+      color: var(—mini-text);
+    }
+
+    .state-preview.dark {
+      —mini-bg: #0f172a;
+      —mini-text: #e2e8f0;
+      —mini-muted: #64748b;
+      —mini-accent: #60a5fa;
+      border-color: #334155;
+      background: var(—mini-bg);
+      color: var(—mini-text);
+    }
+
+    .mini-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .mini-logo {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(—mini-accent);
+    }
+
+    .mini-nav-line {
+      width: 28px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(—mini-muted);
+      opacity: 0.6;
+    }
+
+    .mini-nav-line.short { width: 16px; }
+
+    .mini-hero {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-copy {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .mini-title {
+      width: 70%;
+      height: 8px;
+      border-radius: 4px;
+      background: var(—mini-text);
+    }
+
+    .mini-line {
+      width: 90%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(—mini-muted);
+      opacity: 0.55;
+    }
+
+    .mini-line.short { width: 55%; }
+
+    .mini-cta {
+      width: max-content;
+      margin-top: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(—mini-accent);
+      color: #fff;
+      font-size: 8px;
+      font-weight: 650;
+      line-height: 1;
+    }
+
+    .mini-cta-sm {
+      width: 22px;
+      height: 8px;
+      margin-left: auto;
+      margin-top: 0;
+      padding: 0;
+      border-radius: 4px;
+    }
+
+    .mini-image {
+      flex: 0 0 42%;
+      width: 42%;
+      height: 62px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(—mini-accent), var(—mini-muted));
+      opacity: 0.9;
+    }
+
+    .state-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      color: var(—muted);
+      font-size: 10px;
+    }
+
+    .state-meta span {
+      padding: 2px 6px;
+      border: 1px solid var(—border);
+      border-radius: 6px;
+      background: #f8fafc;
+    }
+
+    .state-tabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .state-tab {
+      flex: 1;
+      height: 28px;
+      border: 1px solid var(—border);
+      border-radius: 8px;
+      background: #fff;
+      color: #475569;
+      font-size: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .state-tab:hover { background: #f8fafc; }
+
+    .state-tab.active {
+      background: var(—accent-soft);
+      border-color: #bfdbfe;
+      color: var(—accent);
+      font-weight: 650;
+    }
+
+    /* 设计系统 Token */
+    .token-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .token {
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid var(—border);
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
+    .token-label {
+      display: block;
+      margin-bottom: 2px;
+      color: var(—muted);
+      font-size: 10px;
+    }
+
+    .token-value {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      color: #334155;
+      font-size: 11px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .swatch {
+      flex: 0 0 auto;
+      width: 10px;
+      height: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 3px;
+    }
+
+    /* 对话 */
+    .chat {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 2px 2px 0;
+    }
+
+    .chat::-webkit-scrollbar { width: 6px; }
+    .chat::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+
+    .msg {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .msg.human { flex-direction: row-reverse; }
+
+    .avatar {
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .msg.human .avatar {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .bubble {
+      max-width: 82%;
+      padding: 8px 10px;
+      border: 1px solid var(—border);
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .msg.ai .bubble { border-bottom-left-radius: 4px; }
+
+    .msg.human .bubble {
+      border-color: var(—accent);
+      border-bottom-right-radius: 4px;
+      background: var(—accent);
+      color: #fff;
+    }
+
+    /* 输入区 */
+    .composer {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(—border);
+      background: #fff;
+    }
+
+    .composer textarea {
+      flex: 1;
+      min-height: 36px;
+      max-height: 100px;
+      padding: 8px 10px;
+      resize: none;
+      border: 1px solid var(—border);
+      border-radius: 10px;
+      background: #f9fafb;
+      color: var(—text);
+      font-size: 12px;
+      line-height: 1.4;
+      outline: none;
+    }
+
+    .composer textarea:focus {
+      border-color: var(—accent);
+      background: #fff;
+    }
+
+    .send-btn {
+      flex: 0 0 auto;
+      height: 36px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(—accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .send-btn:hover { background: #1d4ed8; }
+
+    /* 底部状态栏 */
+    .statusbar {
+      flex: 0 0 auto;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 16px;
+      border-top: 1px solid var(—border);
+      background: #fff;
+      color: var(—muted);
+      font-size: 11px;
+    }
+
+    .statusbar strong {
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: var(—green);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    /* 底部双 Tab 导航（仅移动端显示） */
+    .bottom-nav {
+      display: none;
+      flex: 0 0 auto;
+      border-top: 1px solid var(—border);
+      background: #fff;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 0 6px;
+      border: none;
+      background: transparent;
+      color: var(—muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.15s ease;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .nav-btn.active { color: var(—accent); }
+
+    .nav-btn.active::before {
+      content: ”“;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: var(—accent);
+    }
+
+    .nav-dot {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: calc(50% - 18px);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    .nav-btn.unread .nav-dot { display: block; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 48px;
+      z-index: 10;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      font-size: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 移动端：单栏 + 底部 Tab */
+    @media (max-width: 900px) {
+      .topbar {
+        height: 52px;
+        padding: 0 12px;
+      }
+
+      .project-input { display: none; }
+
+      .workspace {
+        padding: 8px;
+      }
+
+      .pane-left, .pane-right {
+        display: none;
+        flex: 1 1 auto;
+        border-radius: 12px;
+      }
+
+      .workspace[data-active-tab=”s1“] .pane-left { display: flex; }
+      .workspace[data-active-tab=”s2“] .pane-right { display: flex; }
+
+      .splitter { display: none; }
+
+      .pane-body { padding: 8px; gap: 8px; }
+
+      .card { padding: 10px; }
+
+      .mini-image { height: 52px; }
+
+      .token-grid { gap: 6px; }
+
+      .token { padding: 7px; }
+
+      .statusbar {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 6px 12px;
+        gap: 6px 12px;
+      }
+
+      .bottom-nav { display: flex; }
+
+      .toast { bottom: 80px; right: 16px; }
+    }
+
+    /* 桌面端隐藏底部导航 */
+    @media (min-width: 901px) {
+      .bottom-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class=”app“>
+    <!— 顶部栏 —>
+    <header class=”topbar“>
+      <div class=”brand“>
+        <div class=”brand-mark“>D</div>
+        <h1>Design Workbench</h1>
+      </div>
+
+      <input
+        class=”project-input“
+        id=”projectName“
+        value=”设计工作台 Demo“
+        aria-label=”项目名“
+      />
+
+      <div class=”spacer“></div>
+
+      <button class=”btn“ id=”settingsBtn“ type=”button“>设置</button>
+      <button class=”btn btn-primary“ id=”exportBtn“ type=”button“>导出</button>
+    </header>
+
+    <!— 工作区 —>
+    <main class=”workspace“ id=”workspace“ data-active-tab=”s1“>
+      <!— 左栏：直觉系统 / System 1 —>
+      <section class=”pane pane-left“ id=”paneLeft“>
+        <div class=”pane-header“>
+          <span class=”badge“>直觉系统</span>
+          <div>
+            <div class=”pane-title“>出想法</div>
+            <div class=”pane-sub“>讨论并输出网页状态</div>
+          </div>
+        </div>
+
+        <div class=”pane-body“>
+          <div class=”card“>
+            <div class=”card-head“>
+              <span>网页状态预览</span>
+              <span class=”pill“ id=”stateBadge“>状态 A</span>
+            </div>
+
+            <div class=”state-preview light“ id=”statePreview“></div>
+
+            <div class=”state-meta“>
+              <span id=”stateDesc“>浅色背景，左文右图</span>
+              <span id=”metaLayout“>布局：左文右图</span>
+              <span id=”metaCta“>CTA：立即开始</span>
+            </div>
+
+            <div class=”state-tabs“>
+              <button class=”state-tab active“ data-state=”A“ type=”button“>状态 A</button>
+              <button class=”state-tab“ data-state=”B“ type=”button“>状态 B</button>
+              <button class=”state-tab“ data-state=”C“ type=”button“>状态 C</button>
+            </div>
+          </div>
+
+          <div class=”chat“ id=”chat1“>
+            <div class=”msg ai“>
+              <div class=”avatar“>AI</div>
+              <div class=”bubble“>
+                我是直觉系统，负责讨论并输出网页状态。当前已生成“状态 A · 首页 Hero”。你可以让我调整布局、文案或视觉风格。
+              </div>
+            </div>
+
+            <div class=”msg human“>
+              <div class=”avatar“>人</div>
+              <div class=”bubble“>先给我一个首页 Hero 方案</div>
+            </div>
+
+            <div class=”msg ai“>
+              <div class=”avatar“>AI</div>
+              <div class=”bubble“>
+                已生成“状态 A · 首页 Hero”，浅色背景、左文右图。你可以继续让我改成深色，或换成产品列表。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class=”composer“>
+          <textarea
+            id=”input1“
+            rows=”1“
+            placeholder=”输入想法，例如：把 Hero 改成深色 / 换成产品列表“
+          ></textarea>
+          <button class=”send-btn“ id=”send1“ type=”button“>发送</button>
+        </div>
+      </section>
+
+      <!— 分隔条 —>
+      <div class=”splitter“ id=”splitter“ aria-label=”拖拽调整左右宽度“></div>
+
+      <!— 右栏：长思深思系统 / System 2 —>
+      <section class=”pane pane-right“ id=”paneRight“>
+        <div class=”pane-header“>
+          <span class=”badge green“>长思深思系统</span>
+          <div>
+            <div class=”pane-title“>总结设计系统</div>
+            <div class=”pane-sub“>读取网页并输出设计系统</div>
+          </div>
+        </div>
+
+        <div class=”pane-body“>
+          <div class=”card“>
+            <div class=”card-head“>
+              <span>设计系统摘要</span>
+              <span class=”pill“>Token 摘要</span>
+            </div>
+
+            <div class=”token-grid“ id=”tokenGrid“></div>
+          </div>
+
+          <div class=”chat“ id=”chat2“>
+            <div class=”msg ai“>
+              <div class=”avatar“>AI</div>
+              <div class=”bubble“>
+                我是长思深思系统，负责读取网页并总结设计系统。当前已从“状态 A”提取 4 类 Token。
+              </div>
+            </div>
+
+            <div class=”msg human“>
+              <div class=”avatar“>人</div>
+              <div class=”bubble“>总结一下当前页面的设计系统</div>
+            </div>
+
+            <div class=”msg ai“>
+              <div class=”avatar“>AI</div>
+              <div class=”bubble“>
+                已提取颜色、字体、间距、圆角等 Token，见上方摘要。你可以继续追问具体规则。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class=”composer“>
+          <textarea
+            id=”input2“
+            rows=”1“
+            placeholder=”输入问题，例如：颜色规则是什么 / 字体怎么用“
+          ></textarea>
+          <button class=”send-btn“ id=”send2“ type=”button“>发送</button>
+        </div>
+      </section>
+    </main>
+
+    <!— 底部状态栏 —>
+    <footer class=”statusbar“>
+      <div class=”status-group“>
+        <span>当前网页状态：<strong id=”footerState“>状态 A</strong></span>
+        <span class=”desktop-only“>设计系统版本：<strong>v1</strong></span>
+      </div>
+      <div class=”status-group“>
+        <span><span class=”dot“></span>同步状态：已同步</span>
+      </div>
+    </footer>
+
+    <!— 底部双 Tab 导航（仅移动端） —>
+    <nav class=”bottom-nav“ aria-label=”系统切换“>
+      <button class=”nav-btn active“ data-tab=”s1“ type=”button“>
+        <svg viewBox=”0 0 24 24“ fill=”none“ stroke=”currentColor“ stroke-width=”2“
+             stroke-linecap=”round“ stroke-linejoin=”round“ aria-hidden=”true“>
+          <path d=”M13 2L3 14h9l-1 8 10-12h-9l1-8z“></path>
+        </svg>
+        <span>直觉系统</span>
+        <span class=”nav-dot“></span>
+      </button>
+      <button class=”nav-btn“ data-tab=”s2“ type=”button“>
+        <svg viewBox=”0 0 24 24“ fill=”none“ stroke=”currentColor“ stroke-width=”2“
+             stroke-linecap=”round“ stroke-linejoin=”round“ aria-hidden=”true“>
+          <path d=”M12 3a6 6 0 0 0-6 6c0 2 1 3.8 2.6 4.9.4.3.6.7.6 1.2V17a2 2 0 0 0 2 2h1.6a2 2 0 0 0 2-2v-1.9c0-.5.2-.9.6-1.2A6 6 0 0 0 12 3z“></path>
+          <path d=”M9 21h6“></path>
+        </svg>
+        <span>长思深思系统</span>
+        <span class=”nav-dot“></span>
+      </button>
+    </nav>
+  </div>
+
+  <div class=”toast“ id=”toast“></div>
+
+  <script>
+    const states = {
+      A: {
+        badge: ”状态 A“,
+        name: ”状态 A · 首页 Hero“,
+        desc: ”浅色背景，左文右图“,
+        layout: ”左文右图“,
+        cta: ”立即开始“,
+        theme: ”light“,
+        tokens: {
+          color: ”#2563EB“,
+          font: ”Inter / 16px“,
+          spacing: ”8 / 16 / 24“,
+          radius: ”12px“
+        }
+      },
+      B: {
+        badge: ”状态 B“,
+        name: ”状态 B · 深色 Hero“,
+        desc: ”深色背景，强调对比“,
+        layout: ”左文右图“,
+        cta: ”查看方案“,
+        theme: ”dark“,
+        tokens: {
+          color: ”#60A5FA“,
+          font: ”Inter / 16px“,
+          spacing: ”8 / 16 / 32“,
+          radius: ”16px“
+        }
+      },
+      C: {
+        badge: ”状态 C“,
+        name: ”状态 C · 产品列表“,
+        desc: ”浅色背景，三列卡片“,
+        layout: ”三列卡片 + 筛选栏“,
+        cta: ”查看详情“,
+        theme: ”light“,
+        tokens: {
+          color: ”#7C3AED“,
+          font: ”Inter / 14px“,
+          spacing: ”8 / 16 / 20“,
+          radius: ”10px“
+        }
+      }
+    };
+
+    let currentState = ”A“;
+    let toastTimer = null;
+
+    const workspace = document.getElementById(”workspace“);
+    const statePreview = document.getElementById(”statePreview“);
+    const stateBadge = document.getElementById(”stateBadge“);
+    const stateDesc = document.getElementById(”stateDesc“);
+    const metaLayout = document.getElementById(”metaLayout“);
+    const metaCta = document.getElementById(”metaCta“);
+    const footerState = document.getElementById(”footerState“);
+    const tokenGrid = document.getElementById(”tokenGrid“);
+    const paneLeft = document.getElementById(”paneLeft“);
+    const splitter = document.getElementById(”splitter“);
+    const navBtns = document.querySelectorAll(”.nav-btn“);
+
+    const isMobile = () => window.matchMedia(”(max-width: 900px)“).matches;
+
+    /* 渲染网页状态 */
+    function renderState(key) {
+      const s = states[key];
+      if (!s) return;
+
+      currentState = key;
+
+      stateBadge.textContent = s.badge;
+      stateDesc.textContent = s.desc;
+      metaLayout.textContent = ”布局：“ + s.layout;
+      metaCta.textContent = ”CTA：“ + s.cta;
+      footerState.textContent = s.name;
+
+      statePreview.className = ”state-preview “ + s.theme;
+      statePreview.innerHTML = `
+        <div class=”mini-nav“>
+          <span class=”mini-logo“></span>
+          <span class=”mini-nav-line“></span>
+          <span class=”mini-nav-line short“></span>
+          <span class=”mini-cta mini-cta-sm“></span>
+        </div>
+        <div class=”mini-hero“>
+          <div class=”mini-copy“>
+            <div class=”mini-title“></div>
+            <div class=”mini-line“></div>
+            <div class=”mini-line short“></div>
+            <div class=”mini-cta“>${s.cta}</div>
+          </div>
+          <div class=”mini-image“></div>
+        </div>
+      `;
+
+      tokenGrid.innerHTML = `
+        <div class=”token“>
+          <span class=”token-label“>颜色</span>
+          <span class=”token-value“>
+            <span class=”swatch“ style=”background:${s.tokens.color}“></span>
+            primary ${s.tokens.color}
+          </span>
+        </div>
+        <div class=”token“>
+          <span class=”token-label“>字体</span>
+          <span class=”token-value“>${s.tokens.font}</span>
+        </div>
+        <div class=”token“>
+          <span class=”token-label“>间距</span>
+          <span class=”token-value“>${s.tokens.spacing}</span>
+        </div>
+        <div class=”token“>
+          <span class=”token-label“>圆角</span>
+          <span class=”token-value“>${s.tokens.radius}</span>
+        </div>
+      `;
+
+      document.querySelectorAll(”.state-tab“).forEach((btn) => {
+        btn.classList.toggle(”active“, btn.dataset.state === key);
+      });
+
+      // 状态更新后，如果移动端不在“长思深思”tab，给它一个未读提示
+      if (isMobile() && workspace.dataset.activeTab !== ”s2“) {
+        const btn = document.querySelector(’.nav-btn[data-tab=”s2“]‘);
+        if (btn) btn.classList.add(”unread“);
+      }
+    }
+
+    /* 对话消息 */
+    function addMessage(chatId, role, text) {
+      const chat = document.getElementById(chatId);
+      const msg = document.createElement(”div“);
+      msg.className = ”msg “ + role;
+
+      const avatar = document.createElement(”div“);
+      avatar.className = ”avatar“;
+      avatar.textContent = role === ”ai“ ? ”AI“ : ”人“;
+
+      const bubble = document.createElement(”div“);
+      bubble.className = ”bubble“;
+      bubble.textContent = text;
+
+      msg.append(avatar, bubble);
+      chat.append(msg);
+      chat.scrollTop = chat.scrollHeight;
+
+      // 另一侧的新回复：移动端未读提示
+      if (role === ”ai“ && isMobile()) {
+        const targetTab = chatId === ”chat1“ ? ”s1“ : ”s2“;
+        if (workspace.dataset.activeTab !== targetTab) {
+          const btn = document.querySelector(`.nav-btn[data-tab=”${targetTab}“]`);
+          if (btn) btn.classList.add(”unread“);
+        }
+      }
+    }
+
+    /* 输入区 */
+    function setupComposer(inputId, buttonId, chatId, side) {
+      const input = document.getElementById(inputId);
+      const button = document.getElementById(buttonId);
+
+      function autoResize() {
+        input.style.height = ”auto“;
+        input.style.height = Math.min(input.scrollHeight, 100) + ”px“;
+      }
+
+      function send() {
+        const text = input.value.trim();
+        if (!text) return;
+
+        addMessage(chatId, ”human“, text);
+        input.value = ”“;
+        input.style.height = ”auto“;
+
+        window.setTimeout(() => {
+          let reply = ”“;
+
+          if (side === ”left“) {
+            if (/深色|暗色|dark/i.test(text)) {
+              renderState(”B“);
+              reply = ”好的，已生成“状态 B · 深色 Hero”，并同步到上方预览。“;
+            } else if (/列表|产品|list/i.test(text)) {
+              renderState(”C“);
+              reply = ”好的，已生成“状态 C · 产品列表”，并同步到上方预览。“;
+            } else if (/浅色|首页|hero/i.test(text)) {
+              renderState(”A“);
+              reply = ”已切回“状态 A · 首页 Hero”，浅色布局。“;
+            } else {
+              reply =
+                ”收到，我会基于当前网页状态继续出想法。你可以继续描述布局、文案或视觉风格。“;
+            }
+          } else {
+            const s = states[currentState];
+
+            if (/颜色|色彩|color/i.test(text)) {
+              reply = `当前主色是 ${s.tokens.color}，建议保持单一主色并搭配中性灰。`;
+            } else if (/字体|font/i.test(text)) {
+              reply = `当前字体为 ${s.tokens.font}，标题可用 600 字重。`;
+            } else if (/间距|spacing/i.test(text)) {
+              reply = `当前间距为 ${s.tokens.spacing}，建议使用 8 的倍数。`;
+            } else if (/圆角|radius/i.test(text)) {
+              reply = `当前圆角为 ${s.tokens.radius}，卡片和按钮可以共用该圆角体系。`;
+            } else {
+              reply =
+                ”已读取当前网页状态，提取到颜色、字体、间距、圆角等 Token。你可以继续追问具体规则。“;
+            }
+          }
+
+          addMessage(chatId, ”ai“, reply);
+        }, 350);
+      }
+
+      input.addEventListener(”input“, autoResize);
+      input.addEventListener(”keydown“, (event) => {
+        if (event.key === ”Enter“ && !event.shiftKey) {
+          event.preventDefault();
+          send();
+        }
+      });
+      button.addEventListener(”click“, send);
+    }
+
+    /* Toast */
+    function toast(message) {
+      const el = document.getElementById(”toast“);
+      el.textContent = message;
+      el.classList.add(”show“);
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => el.classList.remove(”show“), 2200);
+    }
+
+    /* 移动端 Tab 切换（保留滚动位置） */
+    const chatScroll = { chat1: 0, chat2: 0 };
+
+    function switchTab(tab) {
+      const prev = workspace.dataset.activeTab;
+      if (prev === tab) return;
+
+      const prevChatId = prev === ”s1“ ? ”chat1“ : ”chat2“;
+      const prevChat = document.getElementById(prevChatId);
+      if (prevChat) chatScroll[prevChatId] = prevChat.scrollTop;
+
+      workspace.dataset.activeTab = tab;
+
+      navBtns.forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle(”active“, active);
+        if (active) btn.classList.remove(”unread“);
+      });
+
+      const nextChatId = tab === ”s1“ ? ”chat1“ : ”chat2“;
+      const nextChat = document.getElementById(nextChatId);
+      if (nextChat) {
+        requestAnimationFrame(() => {
+          nextChat.scrollTop = chatScroll[nextChatId];
+        });
+      }
+    }
+
+    navBtns.forEach((btn) => {
+      btn.addEventListener(”click“, () => switchTab(btn.dataset.tab));
+    });
+
+    /* 状态 Tab */
+    document.querySelectorAll(”.state-tab“).forEach((btn) => {
+      btn.addEventListener(”click“, () => renderState(btn.dataset.state));
+    });
+
+    /* 对话初始化 */
+    setupComposer(”input1“, ”send1“, ”chat1“, ”left“);
+    setupComposer(”input2“, ”send2“, ”chat2“, ”right“);
+
+    /* 设置 / 导出 */
+    document.getElementById(”settingsBtn“).addEventListener(”click“, () => {
+      toast(”设置面板暂未接入，这里先保留入口。“);
+    });
+
+    document.getElementById(”exportBtn“).addEventListener(”click“, () => {
+      const s = states[currentState];
+      const data = {
+        project: document.getElementById(”projectName“).value,
+        currentState: s.name,
+        tokens: s.tokens,
+        exportedAt: new Date().toISOString()
+      };
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: ”application/json“
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement(”a“);
+      a.href = url;
+      a.download = ”design-workbench-export.json“;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      toast(”已导出当前状态与设计系统 Token“);
+    });
+
+    /* 桌面端拖拽分隔条 */
+    let dragging = false;
+    let startX = 0;
+    let startWidth = 0;
+
+    splitter.addEventListener(”pointerdown“, (event) => {
+      if (isMobile()) return;
+
+      dragging = true;
+      startX = event.clientX;
+      startWidth = paneLeft.getBoundingClientRect().width;
+
+      splitter.setPointerCapture(event.pointerId);
+      document.body.style.cursor = ”col-resize“;
+      document.body.style.userSelect = ”none“;
+    });
+
+    splitter.addEventListener(”pointermove“, (event) => {
+      if (!dragging) return;
+
+      const totalWidth = workspace.getBoundingClientRect().width;
+      const minWidth = 300;
+      const maxWidth = totalWidth - 300 - 10;
+
+      let newWidth = startWidth + (event.clientX - startX);
+      newWidth = Math.max(minWidth, Math.min(maxWidth, newWidth));
+
+      paneLeft.style.flexBasis = newWidth + ”px“;
+    });
+
+    function stopDragging(event) {
+      if (!dragging) return;
+      dragging = false;
+      if (event && event.pointerId != null) {
+        try { splitter.releasePointerCapture(event.pointerId); } catch (e) {}
+      }
+      document.body.style.cursor = ”“;
+      document.body.style.userSelect = ”“;
+    }
+
+    splitter.addEventListener(”pointerup“, stopDragging);
+    splitter.addEventListener(”pointercancel“, stopDragging);
+
+    /* 窗口尺寸变化：从桌面切到移动时清掉 inline 宽度 */
+    let resizeTimer = null;
+    window.addEventListener(”resize“, () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (isMobile()) {
+          paneLeft.style.flexBasis = ”“;
+        }
+      }, 150);
+    });
+
+    /* 初始化 */
+    renderState(”A“);
+  </script>
+</body>
+</html>
