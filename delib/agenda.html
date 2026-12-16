@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>决议投票</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:#f4f5f7;color:#1b2333;min-height:100vh;padding:24px 16px;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .wrap{width:100%;max-width:480px}
+  .card{
+    background:#fff;border:1px solid #e5e7eb;border-radius:14px;
+    padding:24px;box-shadow:0 2px 10px rgba(0,0,0,.04);
+  }
+  .cat{font-size:12px;color:#b8860b;letter-spacing:2px;margin-bottom:8px}
+  .title{font-size:20px;font-weight:700;line-height:1.4;margin-bottom:14px}
+  .body-text{font-size:15px;line-height:1.9;color:#444;text-align:justify}
+  .meta{margin-top:16px;font-size:12px;color:#9aa0ae;border-top:1px dashed #e5e7eb;padding-top:12px}
+  .btns{display:flex;gap:10px;margin-top:22px}
+  .btn{flex:1;padding:13px 0;border:1px solid;border-radius:10px;font-size:15px;
+    font-weight:600;cursor:pointer;background:#fff;transition:all .12s}
+  .btn:active{transform:scale(.98)}
+  .btn-pass{color:#16a34a;border-color:#22c55e}
+  .btn-pass.on{background:#22c55e;color:#fff}
+  .btn-abst{color:#d97706;border-color:#f59e0b}
+  .btn-abst.on{background:#f59e0b;color:#fff}
+  .btn-rej{color:#dc2626;border-color:#ef4444}
+  .btn-rej.on{background:#ef4444;color:#fff}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .btn-next{flex:1;padding:13px;background:#2563eb;color:#fff;border:none;border-radius:10px;
+    font-size:15px;font-weight:600;cursor:pointer}
+  .btn-next:disabled{opacity:.4;cursor:not-allowed}
+  .progress{text-align:center;color:#9aa0ae;font-size:12px;margin-top:12px}
+  .summary-item{padding:10px 0;border-bottom:1px dashed #e5e7eb;font-size:14px;line-height:1.6}
+  .tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:600;margin-right:6px}
+  .tag.pass{background:#dcfce7;color:#16a34a}
+  .tag.abst{background:#fef3c7;color:#d97706}
+  .tag.rej{background:#fee2e2;color:#dc2626}
+  .count{text-align:center;font-size:13px;color:#666;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="card">
+    <div class="cat" id="cat">决议草案</div>
+    <div class="title" id="title">—</div>
+    <div class="body-text" id="body">—</div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <div class="btns" id="btns">
+    <button class="btn btn-pass" onclick="vote('pass')">同意</button>
+    <button class="btn btn-abst" onclick="vote('abst')">弃权</button>
+    <button class="btn btn-rej" onclick="vote('rej')">否决</button>
+  </div>
+  <div class="row" id="nextRow" style="display:none">
+    <button class="btn-next" id="nextBtn" onclick="next()">下一项 →</button>
+  </div>
+  <div class="progress" id="progress"></div>
+</div>
+
+<script>
+/* ===== 在这里填写决议内容 ===== */
+const RESOLUTIONS=[
+  {cat:'预算决议',title:'关于2026年度部门预算的决议',
+   body:'经审议，同意下一年度部门预算总额维持上一年度水平，重点向研发与市场投入倾斜，非必要开支压缩10%。预算执行须按季度向理事会报告。',
+   meta:'提案人：财务部 · 编号 R-2026-01'},
+  {cat:'人事决议',title:'关于设立远程办公制度的决议',
+   body:'同意自下月起实行每周一天远程办公试点，为期三个月。各部门须制定考勤与协作规范，试点期满后评估是否常态化。',
+   meta:'提案人：人力资源部 · 编号 R-2026-02'},
+  {cat:'运营决议',title:'关于办公地点搬迁的决议',
+   body:'同意将办公地点迁至新园区，搬迁工作安排在本季度末完成。相关预算另行报批，须确保业务连续性不受影响。',
+   meta:'提案人：行政管理部 · 编号 R-2026-03'}
+];
+/* ============================= */
+
+let idx=0;
+const results=[];
+const $=id=>document.getElementById(id);
+const LABEL={pass:'同意',abst:'弃权',rej:'否决'};
+
+function render(){
+  const r=RESOLUTIONS[idx];
+  $('cat').textContent=r.cat;
+  $('title').textContent=r.title;
+  $('body').textContent=r.body;
+  $('meta').textContent=r.meta||'';
+  $('btns').style.display='flex';
+  $('nextRow').style.display='none';
+  $('progress').textContent=`第 ${idx+1} / ${RESOLUTIONS.length} 项`;
+  document.querySelectorAll('.btn').forEach(b=>b.classList.remove('on'));
+}
+
+function vote(type){
+  results[idx]={title:RESOLUTIONS[idx].title,result:type};
+  document.querySelectorAll('.btn').forEach(b=>b.classList.remove('on'));
+  if(type==='pass')document.querySelector('.btn-pass').classList.add('on');
+  if(type==='abst')document.querySelector('.btn-abst').classList.add('on');
+  if(type==='rej')document.querySelector('.btn-rej').classList.add('on');
+  $('btns').style.display='none';
+  $('nextRow').style.display='flex';
+  $('nextBtn').textContent = (idx===RESOLUTIONS.length-1) ? '查看汇总 →' : '下一项 →';
+}
+
+function next(){
+  if(idx===RESOLUTIONS.length-1){finish();return;}
+  idx++;render();
+}
+
+function finish(){
+  const c={pass:0,abst:0,rej:0};
+  results.forEach(r=>c[r.result]++);
+  $('cat').textContent='投票汇总';
+  $('title').textContent=`共 ${results.length} 项决议`;
+  $('body').innerHTML=results.map(r=>
+    `<div class="summary-item"><span class="tag ${r.result}">${LABEL[r.result]}</span>${r.title}</div>`).join('');
+  $('meta').textContent='';
+  $('nextRow').style.display='none';
+  $('btns').innerHTML=`<button class="btn btn-pass" style="border-color:#2563eb;color:#2563eb" onclick="location.reload()">重新投票</button>`;
+  $('btns').style.display='flex';
+  $('progress').textContent=`同意 ${c.pass} · 弃权 ${c.abst} · 否决 ${c.rej}`;
+}
+render();
+</script>
+</body>
+</html>
