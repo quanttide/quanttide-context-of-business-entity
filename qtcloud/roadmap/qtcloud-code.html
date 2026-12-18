@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>编程云 · Studio（源码分析 · C机制旁注版）</title>
+<style>
+  :root{
+    --bg:#f5f4f0;--card:#fff;--ink:#24231f;--soft:#6b665b;--faint:#a5a093;
+    --line:#e5e1d5;--accent:#b5602a;--code:#faf8f2;--hl:#fdf3dd;
+    --cmech:#3a6ea5;--cmechbg:#eef4f9;
+    --mono:'SF Mono','JetBrains Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,'PingFang SC',sans-serif;font-size:16px;line-height:1.8;padding-bottom:60px;-webkit-font-smoothing:antialiased}
+  header{padding:22px 24px 0;max-width:1080px;margin:0 auto}
+  .kicker{font-size:12px;color:var(--accent);letter-spacing:1.5px;font-weight:600}
+  h1{font-size:21px;margin:5px 0 6px;font-weight:700}
+  .sub{color:var(--soft);font-size:14px;line-height:1.65}
+  .wrap{max-width:1080px;margin:0 auto;padding:16px 24px}
+  .toc{display:flex;flex-direction:column;margin:16px 0 6px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+  .toc-item{padding:12px 16px;cursor:pointer;display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);transition:.12s}
+  .toc-item:last-child{border-bottom:none}
+  .toc-item:hover{background:#f0ece0}
+  .toc-item.on{background:#f7f2e6}
+  .toc-item .num{color:var(--faint);font-size:12px;font-weight:700;min-width:20px;font-family:var(--mono)}
+  .toc-item .ttl{font-size:16px;font-weight:600}
+  .toc-item.on .ttl{color:var(--accent)}
+  .toc-item .one{color:var(--soft);font-size:13px;margin-top:2px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .pane{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .pane-h{padding:9px 15px;font-size:11.5px;color:var(--soft);border-bottom:1px solid var(--line);font-weight:600;letter-spacing:.5px}
+  pre{margin:0;padding:10px 0;background:var(--code);font-family:var(--mono);font-size:12.5px;line-height:1.85;overflow-x:auto}
+  .ln{display:flex;gap:10px;padding:0 14px;border-left:3px solid transparent}
+  .ln .n{color:#c9c3b3;min-width:16px;text-align:right;user-select:none;flex-shrink:0;font-size:11px}
+  .ln .c{white-space:pre;color:#57534a}
+  .ln.hl{background:var(--hl);border-left-color:var(--accent)}
+  .ln.hl .c{color:#24231f}
+  .ln.hl .n{color:var(--accent);font-weight:700}
+  .k{color:#b5179e}.s{color:#2f7d6d}.f{color:#3a86c8}.o{color:#b5602a}.ty{color:#a86a12}.cm{color:#a5a093}
+  .talk{padding:18px 20px}
+  .lead{font-size:16px;line-height:1.82;color:#33312b}
+  .core{margin-top:15px;padding:13px 15px;background:#f4f7f5;border-left:3px solid #2f7d6d;border-radius:0 6px 6px 0;font-size:15px;line-height:1.75}
+  .core b{color:#2f7d6d}
+  details{border-top:1px solid var(--line);padding:2px 0}
+  details summary{padding:12px 20px;cursor:pointer;font-size:14.5px;color:#4a463d;font-weight:600;list-style:none;display:flex;align-items:center;gap:7px}
+  details summary::-webkit-details-marker{display:none}
+  details summary:before{content:'›';font-size:15px;color:var(--accent);transition:.2s;display:inline-block}
+  details[open] summary:before{transform:rotate(90deg)}
+  details summary:hover{color:var(--ink)}
+  .dbody{padding:0 20px 15px;font-size:14.5px;color:#45413a;line-height:1.8}
+  .dbody p{margin-bottom:9px}
+  code{font-family:var(--mono);font-size:12.5px;background:var(--code);padding:1px 5px;border-radius:3px;color:#2f7d6d}
+  .pt{margin:9px 0;padding-left:15px;position:relative}
+  .pt:before{content:'';position:absolute;left:3px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .pt .loc{font-family:var(--mono);font-size:11px;color:var(--accent);opacity:.85;margin-right:4px}
+  .note{margin-top:14px;padding:11px 15px;background:#faf7f0;border-radius:6px;font-size:13.5px;color:#7a6a4a;line-height:1.7;border:1px solid #efe8d6}
+  .hint{padding:50px 20px;text-align:center;color:var(--faint)}
+  .hint .big{font-size:26px;margin-bottom:8px}
+  /* C 机制旁注 */
+  .cmech{margin:9px 0;padding:11px 14px;background:var(--cmechbg);border-left:3px solid var(--cmech);border-radius:0 6px 6px 0}
+  .cmech .ch{font-size:12px;font-weight:700;color:var(--cmech);letter-spacing:.5px;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+  .cmech .cb{font-size:13.5px;color:#33506b;line-height:1.72}
+  .cmech .cb code{background:#e2ecf4;color:#2c5c86}
+  .cmech .cmini{font-family:var(--mono);font-size:11.5px;color:#4a6b88;background:#e2ecf4;padding:6px 8px;border-radius:4px;margin-top:7px;white-space:pre;overflow-x:auto;line-height:1.6}
+  .inline-c{border-bottom:1.5px dotted var(--cmech);color:var(--cmech);cursor:help;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">编程云 · STUDIO</div>
+  <h1>源码分析：一处设计决策 <span style="font-size:13px;color:var(--cmech);font-weight:500">· 附 C 机制旁注</span></h1>
+  <div class="sub">讲清作者为什么这样写。凡是卡住理解的 C 机制，就地用蓝框点透它"在这里起什么作用"——只讲这一面，不展开成 C 教程。</div>
+</header>
+
+<div class="wrap">
+  <div class="toc" id="toc"></div>
+  <div class="grid">
+    <div class="pane">
+      <div class="pane-h">CPython 源码 · 高亮相关行</div>
+      <div id="files"></div>
+    </div>
+    <div class="pane">
+      <div class="pane-h">分析</div>
+      <div id="talk"><div class="hint"><div class="big">✦</div>选左侧一处<br>先读结论即可</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FILES=[
+ {name:'object.h',lines:[
+  `/* 所有对象共有的头部 */`,
+  `typedef struct _object {`,
+  `    PyObject_HEAD      /* 引用计数 + 类型指针 */`,
+  `} PyObject;`,
+  ``,
+  `typedef struct _typeobject {`,
+  `    PyObject_HEAD      /* 类型本身也是对象 */`,
+  `    const char *tp_name;`,
+  `    ...                /* 一整张函数指针表 */`,
+  `} PyTypeObject;`,
+ ]},
+ {name:'object.c',lines:[
+  `PyObject* PyObject_New(PyTypeObject *tp){`,
+  `    PyObject *op = malloc(tp->tp_basicsize);`,
+  `    op->ob_type = tp;    /* 对象只记录自己的类型 */`,
+  `    op->ob_refcnt = 1;`,
+  `    return op;`,
+  `}`,
+  ``,
+  `void Py_DECREF(PyObject *o){`,
+  `    if(--o->ob_refcnt==0)`,
+  `        o->ob_type->tp_dealloc(o);`,
+  `}`,
+ ]},
+ {name:'dictobject.c',lines:[
+  `#define PERTURB_SHIFT 5`,
+  `i = key->ob_type->tp_hash(key);`,
+  `perturb = i;`,
+  `for(;;){`,
+  `    if(entry->me_key==key) return entry;`,
+  `    i = (i<<2)+i+perturb+1;   /* 计算下一个探测位置 */`,
+  `    perturb >>= PERTURB_SHIFT;`,
+  `}`,
+ ]},
+ {name:'listobject.c',lines:[
+  `/* append 不精确分配，多留一截余量 */`,
+  `new_alloc = (newsize+(newsize>>3)+6) & ~3;`,
+  `self->ob_item = realloc(...);`,
+ ]},
+];
+
+const MOTIFS={
+  pyobject:{
+    num:'01',ttl:'PyObject_HEAD：统一的对象头部',one:'每种对象开头都嵌同一段头部，以此在 C 里实现多态',
+    lead:'Python 里一切皆对象，但 C 没有对象、也没有继承。CPython 的解法是：让每种对象的结构体都以同一段字段开头——引用计数和类型指针，即 <code>PyObject_HEAD</code>。整个对象体系都建立在这个布局约定上。',
+    core:'<b>关键不在"用了结构体"，而在把这些公共字段放在结构体的最前面。</b>C 保证结构体地址等于其首个字段的地址，于是任何对象的指针都能安全地当作 <code>PyObject*</code> 使用。没有继承、没有虚函数表，却得到了多态。',
+    cmech:[
+      {h:'结构体首字段地址 = 结构体地址',b:'C 标准保证：结构体的地址就是它第一个成员的地址，中间没有任何填充。所以只要 <code>PyObject_HEAD</code> 是每个对象结构体的第一段，把 <code>PyListObject*</code> 强转成 <code>PyObject*</code> 就完全合法——两者起始地址相同。这就是"一切皆对象"在 C 里能成立的物理基础。',
+       mini:'struct _object { ... };          // 头部\nstruct _listobject {\n    PyObject_HEAD            // ← 必须是第一段\n    Py_ssize_t ob_size;\n    PyObject **ob_item;\n};\n// &list == &list->ob_refcnt （地址相同）'},
+      {h:'宏作为"代码片段复用"',b:'<code>PyObject_HEAD</code> 不是类型，是一段宏，展开成一串字段声明。C 没有继承，无法让结构体"继承自"公共基类，于是用宏把公共字段贴进每个对象结构体——用文本复用模拟了"公共父类"的效果。',
+       mini:'#define PyObject_HEAD \\\n    Py_ssize_t ob_refcnt; \\\n    PyTypeObject *ob_type'},
+    ],
+    deeper:[
+      {t:'为什么"放在最前"是重点',ps:['C 标准只保证一件事：结构体地址就是第一个成员的地址。头部在前，则把任意对象指针强转为 <code>PyObject*</code> 都合法，且无需改动对象本身。','C++ 用对象内隐藏的虚函数表实现多态；CPython 把"表"移到类型对象上、实例只留一个类型指针，是同一目标的更省实现。']},
+      {t:'这一个约定连带支撑了什么',ps:['<span class="loc">object.c</span> 统一的引用计数：任何对象都能 INCREF/DECREF，回收时不必知道具体类型。','<code>id()</code> 与 <code>is</code>：对象地址即其身份，天然成立。','C-API 大量函数统一以 <code>PyObject*</code> 为参数，无需为每种类型各写一套。']},
+      {t:'代价',ps:['每个对象都要背负这份头部，小整数之类的轻量对象因此比裸数据大不少。','引用计数无法回收循环引用——这正是后来必须再引入一套循环 GC 的伏笔。一处设计在解决当下问题的同时，也预支了后续的复杂度。']},
+    ],
+    note:'读懂这层就能看出，"一切皆对象"不是口号，而是"公共头部置于结构体首址"这条 C 布局约定的直接结果。',
+    lines:[['object.h',2],['object.c',3],['object.c',4],['object.c',9]]},
+  typeobj:{
+    num:'02',ttl:'类型对象：行为挂在共享的类型上',one:'实例只持一个类型指针，方法不进实例、集中在共享的类型对象',
+    lead:'若每个实例都自带一份方法表，一百万个 list 就有一百万份重复。CPython 的做法是：实例只保存一个指向类型对象的指针，所有行为集中在类型对象那张共享的函数指针表（tp_ 系列）里。',
+    core:'实例因此很轻，只多一个指针的开销；而要改变某类对象的行为，只需改那张共享的表——这正是运行时可以"给类型打猴子补丁"的底层依据。',
+    cmech:[
+      {h:'函数指针：把函数当数据存起来',b:'C 里函数名本身是一个地址。函数指针变量存的就是这个地址，之后能像调用函数一样调用它。<code>tp_dealloc</code>、<code>tp_hash</code> 都是函数指针——类型对象里存的不是代码，而是一张"指向各操作实现的地址表"。不同类型填不同的函数地址，调用方代码却完全一样，这就是 C 版的多态分发。',
+       mini:'typedef PyObject* (*hashfunc)(PyObject*);\n\nstruct _typeobject {\n    ...\n    hashfunc tp_hash;    // 一个函数地址\n    destructor tp_dealloc;\n};\n// 调用：o->ob_type->tp_hash(o)'},
+      {h:'-> 通过指针访问成员',b:'<code>ob_type</code> 是指针，所以用 <code>-></code> 而不是 <code>.</code>。<code>o->ob_type->tp_dealloc(o)</code> 读作：顺着对象找到它的类型，再从类型那张表里取出析构函数的地址，调用它，把对象自己传进去。',
+       mini:''},
+    ],
+    deeper:[
+      {t:'实例如何取得行为',ps:['<span class="loc">object.c:3</span> 新建实例只写入 ob_type，不复制任何方法。','<span class="loc">object.c:9</span> 销毁时通过 <code>ob_type->tp_dealloc(o)</code> 调用析构：实例不知道如何析构，由类型决定。','<span class="loc">dictobject.c:2</span> 连哈希值也经 <code>tp_hash</code> 向类型索取，因此 dict 能对任意对象求哈希。']},
+      {t:'换来了什么',ps:['实例内存占用小；修改类型即影响全体实例；只要类型实现相应函数，对象即可哈希、比较、迭代。']},
+      {t:'代价',ps:['每次行为调用都多一次间接寻址，比直接调用慢；对整型这类高频操作的类型，这点开销会被放大。']},
+    ],
+    note:'把行为集中到共享的类型对象、让实例保持精简，是这套对象模型最省力的一处设计。',
+    lines:[['object.h',6],['object.c',3],['object.c',9]]},
+  perturb:{
+    num:'03',ttl:'dict 探测：带衰减的扰动',one:'用一个逐轮衰减的扰动项，避免哈希碰撞退化为 O(n)',
+    lead:'dict 采用开放寻址：槽位被占就按序探测下一个。问题是，若探测步长的规律过于规整，键发生聚集时查找会越来越慢，退化为 O(n)。CPython 让"跳多远"掺入一个逐轮右移缩小的扰动值，把规整的探测序列打散。',
+    core:'要点是<b>确定性的伪随机</b>：不引入真随机（无法复现、且有开销），而是用一个会衰减的扰动项，把"偶发地把整体性能拖垮"的最坏情况压下去。',
+    cmech:[
+      {h:'<< >> 位移运算在这里干嘛',b:'<code>i<<2</code> 是左移 2 位，等于乘 4；<code>perturb>>=5</code> 是每轮右移 5 位，等于把扰动值不断除以 32、逐轮缩小。位移比乘除快，且这里要的本来就是"按 2 的幂缩放"，用位移最直接。',
+       mini:'i = (i<<2) + i + perturb + 1;  // i*5 + perturb + 1\nperturb >>= 5;                // perturb /= 32'},
+      {h:'为什么这么一串乱算仍可复现',b:'整个式子只依赖 i 和 perturb，没有真随机、没有外部状态。同样的键、同样的插入顺序，每一步算出的探测序列完全一致——所以 dict 的内存布局是可复现的，调试时行为稳定。',
+       mini:''},
+    ],
+    deeper:[
+      {t:'那两行在做什么',ps:['<span class="loc">dictobject.c:6</span> <code>i=(i<<2)+i+perturb+1</code>：新位置同时取决于上一位置和扰动值，看起来杂乱，但完全确定、可复现。','<span class="loc">dictobject.c:7</span> <code>perturb>>=5</code>：扰动逐轮右移缩小——前期充分打散以避开聚集，后期收敛以保证扫遍全表不漏槽。']},
+      {t:'换来了什么',ps:['抵御碰撞退化；同样的插入序列得到同样的内存布局，便于调试；不像拉链法那样需要额外指针，缓存更友好。']},
+      {t:'代价',ps:['删除元素不能直接置空（会切断探测链），只能标记为"哑槽"，表使用久了需要重新整理。复杂度被转移到了删除路径。']},
+    ],
+    note:'这类设计的价值，在于防的不是常见情形，而是那种偶发却足以拖垮整体的最坏情况。',
+    lines:[['dictobject.c',1],['dictobject.c',5],['dictobject.c',6]]},
+  listalloc:{
+    num:'04',ttl:'list 过度分配',one:'append 时按约 12.5% 额外预留，换取摊还 O(1)',
+    lead:'若每次 append 都精确申请内存，每次都要搬迁，整体退化为 O(n²)。CPython 每次按一定比例多预留一些空槽，使大多数 append 落在已有的空槽中，不触发搬迁。',
+    core:'精髓在于把"看似浪费的余量"变成"刻意设计的余量"：教科书里的过度分配是抽象的摊还分析，这里能看到它就落在<strong>一行位运算</strong>里，且常数是实测调校的结果。',
+    cmech:[
+      {h:'& ~3：把容量对齐到 4 的倍数',b:'<code>~3</code> 是 3 按位取反，低位全是 0；<code>x & ~3</code> 把 x 的最低 2 位清零，结果一定是 4 的倍数。内存分配常按字长对齐，这里顺手把容量对齐，让后续寻址更规整。一行里同时干了"加余量"和"对齐"两件事。',
+       mini:'new_alloc = (newsize + (newsize>>3) + 6) & ~3;\n//                     ↑约12.5%   ↑常数   ↑对齐到4'},
+      {h:'newsize>>3 就是除以 8',b:'右移 3 位等于除以 8，所以 <code>newsize + (newsize>>3)</code> 约等于 newsize × 1.125，即多留约 12.5%。用位移而非除法，既快又直白地表达了"按八分之一加余量"。',
+       mini:''},
+    ],
+    deeper:[
+      {t:'那串常数',ps:['<span class="loc">listobject.c:2</span> <code>newsize+(newsize>>3)+6</code>：约 12.5% 的比例项加一个固定项，小列表靠常数、大列表按比例，曲线经实测权衡。','<code>& ~3</code> 顺带把容量对齐到 4 的倍数，余量分配与内存对齐一步完成。']},
+      {t:'换来了什么',ps:['append 摊还 O(1)；常数组合兼顾了大小两端；对齐不额外计算。']},
+      {t:'代价',ps:['列表尾部常驻一段未使用的空间；删除元素也不立即回收容量，需要显式收缩。']},
+    ],
+    note:'读到这里，会对"看似浪费的代码"多一分谨慎：不少余量，其实是算过的余量。',
+    lines:[['listobject.c',2]]},
+};
+
+const toc=document.getElementById('toc');
+Object.entries(MOTIFS).forEach(([k,v])=>{
+  const el=document.createElement('div');el.className='toc-item'+(k==='pyobject'?' on':'');el.id='toc-'+k;
+  el.innerHTML=`<span class="num">${v.num}</span><span><span class="ttl">${v.ttl}</span><div class="one">${v.one}</div></span>`;
+  el.onclick=()=>select(k);toc.appendChild(el);
+});
+const filesEl=document.getElementById('files');
+FILES.forEach(f=>{
+  let h=`<div style="padding:6px 14px;font-family:var(--mono);font-size:11px;color:var(--accent);background:#f0ece0;border-bottom:1px solid var(--line)">${f.name}</div><pre>`;
+  f.lines.forEach((c,i)=>{h+=`<div class="ln" id="L-${f.name}-${i}"><span class="n">${i+1}</span><span class="c">${c||' '}</span></div>`;});
+  h+='</pre>';const d=document.createElement('div');d.innerHTML=h;filesEl.appendChild(d);
+});
+function select(k){
+  const v=MOTIFS[k];
+  document.querySelectorAll('.toc-item').forEach(e=>e.classList.remove('on'));
+  document.getElementById('toc-'+k).classList.add('on');
+  document.querySelectorAll('.ln').forEach(l=>l.classList.remove('hl'));
+  v.lines.forEach(([fn,n])=>{const e=document.getElementById(`L-${fn}-${n}`);if(e)e.classList.add('hl');});
+  const t=document.getElementById('talk');
+  let h=`<div class="talk"><div class="lead">${v.lead}</div><div class="core">${v.core}</div>`;
+  // C 机制旁注
+  if(v.cmech&&v.cmech.length){
+    h+=`<div style="padding:6px 0 2px;font-size:12px;color:var(--cmech);font-weight:700;letter-spacing:.5px">▎此处用到的 C 机制</div>`;
+    v.cmech.forEach(m=>{
+      h+=`<div class="cmech"><div class="ch">⚙ ${m.h}</div><div class="cb">${m.b}</div>${m.mini?`<div class="cmini">${m.mini}</div>`:''}</div>`;
+    });
+  }
+  h+=`</div>`;
+  v.deeper.forEach((d,i)=>{
+    h+=`<details ${i===0?'open':''}><summary>${d.t}</summary><div class="dbody">`;
+    d.ps.forEach(p=>h+=`<div class="pt">${p}</div>`);
+    h+=`</div></details>`;
+  });
+  h+=`<div style="padding:4px 20px 18px"><div class="note">${v.note}</div></div>`;
+  t.innerHTML=h;t.parentElement.scrollTop=0;
+}
+select('pyobject');
+</script>
+</body>
+</html>
